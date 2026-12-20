@@ -1,0 +1,8 @@
+r03/release/indep_verify_c99
+r03/solvers/gray_bench_compare
+.solver.lock
+__pycache__/
+*.pyc
+*.aux
+*.log
+*.out

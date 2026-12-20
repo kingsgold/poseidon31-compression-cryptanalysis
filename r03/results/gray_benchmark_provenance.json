@@ -1,0 +1,83 @@
+{
+  "all_passed": true,
+  "paired_benchmark": {
+    "289_cauchy": {
+      "blocks": 50,
+      "candidates": 3276800,
+      "baseline_39mul_s": 0.379147,
+      "baseline_39mul_mcps": 8.643,
+      "cubic_4mul_s": 0.034959,
+      "cubic_4mul_mcps": 93.732,
+      "speedup_ratio": 10.845,
+      "hits_39": 0,
+      "hits_4": 0,
+      "hits_match": true
+    },
+    "289_plonky3": {
+      "blocks": 50,
+      "candidates": 3276800,
+      "baseline_39mul_s": 0.328914,
+      "baseline_39mul_mcps": 9.962,
+      "cubic_4mul_s": 0.033487,
+      "cubic_4mul_mcps": 97.853,
+      "speedup_ratio": 9.822,
+      "hits_39": 0,
+      "hits_4": 0,
+      "hits_match": true
+    }
+  },
+  "witness_search_rates": {
+    "289_cauchy": {
+      "r_f": 2,
+      "r_p": 8,
+      "out_len": 9,
+      "mds_type": "cauchy",
+      "block": 23062,
+      "tested": 1511445394,
+      "c_elapsed_s": 225.227,
+      "rate_mcps": 6.711,
+      "passed": true
+    },
+    "298_cauchy": {
+      "r_f": 2,
+      "r_p": 9,
+      "out_len": 8,
+      "mds_type": "cauchy",
+      "block": 17503,
+      "tested": 1147141091,
+      "c_elapsed_s": 62.326,
+      "rate_mcps": 18.405,
+      "passed": true
+    },
+    "289_plonky3": {
+      "r_f": 2,
+      "r_p": 8,
+      "out_len": 9,
+      "mds_type": "plonky3",
+      "block": 8637,
+      "tested": 566053444,
+      "c_elapsed_s": 38.919,
+      "rate_mcps": 14.544,
+      "passed": true
+    },
+    "298_plonky3": {
+      "r_f": 2,
+      "r_p": 9,
+      "out_len": 8,
+      "mds_type": "plonky3",
+      "block": 25328,
+      "tested": 1659951489,
+      "c_elapsed_s": 143.056,
+      "rate_mcps": 11.604,
+      "passed": true
+    }
+  },
+  "historical_r02_baseline_notes": {
+    "pre_cubic_39mul_calibration_mcps_task463": 0.69,
+    "cubic_4mul_calibration_mcps_298_cauchy_task500": 19.88,
+    "source_files": [
+      "r02/solvers/gray_bridge_solver.c",
+      "r02/witnesses/collisions_rf2_gray.json"
+    ]
+  }
+}

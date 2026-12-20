@@ -1,0 +1,55 @@
+{
+  "all_passed": true,
+  "total_witnesses": 34,
+  "witness_counts": {
+    "r01/witnesses/collisions_rf2.json": 8,
+    "r01/witnesses/collisions_rf4_icml.json": 2,
+    "r01/witnesses/preimage_rf2_krylov.json": 2,
+    "r02/witnesses/collisions_krylov_icml_out2.json": 12,
+    "r02/witnesses/collisions_rf2_gray.json": 4,
+    "r03/witnesses/collisions_krylov_icml_gb_out3.json": 6
+  },
+  "checks": {
+    "py_self_test": {
+      "passed": true,
+      "elapsed_s": 1.4364
+    },
+    "py_witnesses_34": {
+      "passed": true,
+      "elapsed_s": 7.8586
+    },
+    "c99_indep_34_pos_neg": {
+      "passed": true,
+      "elapsed_s": 0.123
+    },
+    "cold_f5_koszul_probe": {
+      "passed": true,
+      "elapsed_s": 1.6845
+    },
+    "cold_dz8_and_rp9_probe": {
+      "passed": true,
+      "elapsed_s": 3.3502
+    },
+    "cold_gray_provenance": {
+      "passed": true,
+      "elapsed_s": 1.8107
+    },
+    "cold_krylov_icml_core": {
+      "passed": true,
+      "elapsed_s": 2.5324
+    },
+    "release_schemas_and_files": {
+      "passed": true,
+      "elapsed_s": 0.0049
+    },
+    "hygiene_2mib": {
+      "passed": true,
+      "elapsed_s": 0.0011
+    }
+  },
+  "hygiene": {
+    "oversized_files": [],
+    "stray_tmp_files": [],
+    "max_bytes_outside_venv": 261714
+  }
+}

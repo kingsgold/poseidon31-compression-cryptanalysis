@@ -1,0 +1,475 @@
+{
+  "all_passed": true,
+  "f5_koszul": {
+    "cauchy": {
+      "(2,8,1)_u0_1": {
+        "weights": [
+          1,
+          1
+        ],
+        "d_cap": 9,
+        "max_spoly_deg": 12,
+        "max_useful_spoly_deg": 9,
+        "max_gb_deg": 9,
+        "gb_size": 3,
+        "zero_pairs_above_cap": 1,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 0,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            9
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      "(2,7,1)_u0_7": {
+        "weights": [
+          1,
+          3
+        ],
+        "d_cap": 9,
+        "max_spoly_deg": 12,
+        "max_useful_spoly_deg": 9,
+        "max_gb_deg": 9,
+        "gb_size": 3,
+        "zero_pairs_above_cap": 1,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 0,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      "(2,8,1)_u0_1_2": {
+        "weights": [
+          1,
+          1,
+          1
+        ],
+        "d_cap": 12,
+        "max_spoly_deg": 15,
+        "max_useful_spoly_deg": 12,
+        "max_gb_deg": 12,
+        "gb_size": 6,
+        "zero_pairs_above_cap": 2,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 1,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            0,
+            12
+          ],
+          [
+            0,
+            3,
+            6
+          ],
+          [
+            0,
+            6,
+            0
+          ],
+          [
+            3,
+            0,
+            6
+          ],
+          [
+            3,
+            3,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ]
+        ]
+      },
+      "(2,7,1)_u0_1_7": {
+        "weights": [
+          1,
+          1,
+          3
+        ],
+        "d_cap": 12,
+        "max_spoly_deg": 15,
+        "max_useful_spoly_deg": 12,
+        "max_gb_deg": 12,
+        "gb_size": 6,
+        "zero_pairs_above_cap": 2,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 1,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            0,
+            6,
+            0
+          ],
+          [
+            3,
+            0,
+            2
+          ],
+          [
+            3,
+            3,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "plonky3": {
+      "(2,8,1)_u0_1": {
+        "weights": [
+          1,
+          1
+        ],
+        "d_cap": 9,
+        "max_spoly_deg": 12,
+        "max_useful_spoly_deg": 9,
+        "max_gb_deg": 9,
+        "gb_size": 3,
+        "zero_pairs_above_cap": 1,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 0,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            9
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      "(2,7,1)_u0_7": {
+        "weights": [
+          1,
+          3
+        ],
+        "d_cap": 9,
+        "max_spoly_deg": 12,
+        "max_useful_spoly_deg": 9,
+        "max_gb_deg": 9,
+        "gb_size": 3,
+        "zero_pairs_above_cap": 1,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 0,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            1
+          ],
+          [
+            6,
+            0
+          ]
+        ]
+      },
+      "(2,8,1)_u0_1_2": {
+        "weights": [
+          1,
+          1,
+          1
+        ],
+        "d_cap": 12,
+        "max_spoly_deg": 15,
+        "max_useful_spoly_deg": 12,
+        "max_gb_deg": 12,
+        "gb_size": 6,
+        "zero_pairs_above_cap": 2,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 1,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            0,
+            12
+          ],
+          [
+            0,
+            3,
+            6
+          ],
+          [
+            0,
+            6,
+            0
+          ],
+          [
+            3,
+            0,
+            6
+          ],
+          [
+            3,
+            3,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ]
+        ]
+      },
+      "(2,7,1)_u0_1_7": {
+        "weights": [
+          1,
+          1,
+          3
+        ],
+        "d_cap": 12,
+        "max_spoly_deg": 15,
+        "max_useful_spoly_deg": 12,
+        "max_gb_deg": 12,
+        "gb_size": 6,
+        "zero_pairs_above_cap": 2,
+        "active_pairs_above_cap": 0,
+        "chain_skipped": 1,
+        "lt_equals_phi_lt_gz": true,
+        "lms_u": [
+          [
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            0,
+            6,
+            0
+          ],
+          [
+            3,
+            0,
+            2
+          ],
+          [
+            3,
+            3,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "dz8_and_rp9": {
+    "cauchy": {
+      "dz8_48_projective": {
+        "n2_resultant_nonzero": true,
+        "n2_hf": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "n2_dim": 64,
+        "n3_hf_len": 23,
+        "n3_hf_22": 0,
+        "n3_dim": 512,
+        "n3_hf_head": [
+          1,
+          3,
+          6,
+          10,
+          15,
+          21,
+          28,
+          36,
+          42,
+          46,
+          48,
+          48
+        ],
+        "n3_hf_tail": [
+          46,
+          42,
+          36,
+          28,
+          21,
+          15,
+          10,
+          6,
+          3,
+          1,
+          0
+        ]
+      },
+      "rp9_frontier": {
+        "rk_delta1_constraint": 6,
+        "dim_delta1_kernel": 2,
+        "rk_gamma_constraint": 9,
+        "dim_gamma_kernel": 1,
+        "c_lin": 1,
+        "tau": 2736,
+        "rk_L7": 7,
+        "rk_compat_top_z": 2,
+        "outer_slices_log2": 73.94,
+        "n_vars": 9,
+        "n_compat_deg3": 2,
+        "n_out_eqs": 7,
+        "d_sol_291": 24,
+        "d_reg_291": 40,
+        "d_sol_49": 150,
+        "d_reg_49": 166,
+        "frontier_asym_291_ell9_f4_237": 121.7,
+        "frontier_asym_291_ell9_f4_reg_237": 135.3,
+        "frontier_asym_291_ell9_f4_281": 132.79,
+        "frontier_sym_49_ell9_f4_237": 173.4,
+        "frontier_sym_49_ell9_f4_reg_237": 176.42,
+        "frontier_sym_49_ell9_f4_281": 194.09
+      }
+    },
+    "plonky3": {
+      "dz8_48_projective": {
+        "n2_resultant_nonzero": true,
+        "n2_hf": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1,
+          0
+        ],
+        "n2_dim": 64,
+        "n3_hf_len": 23,
+        "n3_hf_22": 0,
+        "n3_dim": 512,
+        "n3_hf_head": [
+          1,
+          3,
+          6,
+          10,
+          15,
+          21,
+          28,
+          36,
+          42,
+          46,
+          48,
+          48
+        ],
+        "n3_hf_tail": [
+          46,
+          42,
+          36,
+          28,
+          21,
+          15,
+          10,
+          6,
+          3,
+          1,
+          0
+        ]
+      },
+      "rp9_frontier": {
+        "rk_delta1_constraint": 6,
+        "dim_delta1_kernel": 2,
+        "rk_gamma_constraint": 9,
+        "dim_gamma_kernel": 1,
+        "c_lin": 1,
+        "tau": 1639,
+        "rk_L7": 7,
+        "rk_compat_top_z": 2,
+        "outer_slices_log2": 73.94,
+        "n_vars": 9,
+        "n_compat_deg3": 2,
+        "n_out_eqs": 7,
+        "d_sol_291": 24,
+        "d_reg_291": 40,
+        "d_sol_49": 150,
+        "d_reg_49": 166,
+        "frontier_asym_291_ell9_f4_237": 121.7,
+        "frontier_asym_291_ell9_f4_reg_237": 135.3,
+        "frontier_asym_291_ell9_f4_281": 132.79,
+        "frontier_sym_49_ell9_f4_237": 173.4,
+        "frontier_sym_49_ell9_f4_reg_237": 176.42,
+        "frontier_sym_49_ell9_f4_281": 194.09
+      }
+    }
+  }
+}
