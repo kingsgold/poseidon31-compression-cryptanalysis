@@ -12,44 +12,44 @@
   "checks": {
     "py_self_test": {
       "passed": true,
-      "elapsed_s": 1.4364
+      "elapsed_s": 2.0054
     },
     "py_witnesses_34": {
       "passed": true,
-      "elapsed_s": 7.8586
+      "elapsed_s": 9.1012
     },
     "c99_indep_34_pos_neg": {
       "passed": true,
-      "elapsed_s": 0.123
+      "elapsed_s": 0.4126
     },
     "cold_f5_koszul_probe": {
       "passed": true,
-      "elapsed_s": 1.6845
+      "elapsed_s": 2.5173
     },
     "cold_dz8_and_rp9_probe": {
       "passed": true,
-      "elapsed_s": 3.3502
+      "elapsed_s": 4.1635
     },
     "cold_gray_provenance": {
       "passed": true,
-      "elapsed_s": 1.8107
+      "elapsed_s": 2.8967
     },
     "cold_krylov_icml_core": {
       "passed": true,
-      "elapsed_s": 2.5324
+      "elapsed_s": 3.168
     },
     "release_schemas_and_files": {
       "passed": true,
-      "elapsed_s": 0.0049
+      "elapsed_s": 0.0573
     },
     "hygiene_2mib": {
       "passed": true,
-      "elapsed_s": 0.0011
+      "elapsed_s": 0.0023
     }
   },
   "hygiene": {
     "oversized_files": [],
     "stray_tmp_files": [],
-    "max_bytes_outside_venv": 261714
+    "max_bytes_outside_venv": 183924
   }
 }

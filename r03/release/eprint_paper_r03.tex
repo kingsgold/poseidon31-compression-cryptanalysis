@@ -1,351 +1,245 @@
 \documentclass[11pt,a4paper]{article}
 
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage{xcolor}
 \usepackage{graphicx}
-\sloppy
-\DeclareRobustCommand{\_}{\textunderscore\allowbreak}
+\usepackage{xcolor}
+\usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!65!black]{hyperref}
 
-\newtheorem{theorem}{Theorem}[section]
-\newtheorem{proposition}[theorem]{Proposition}
-\newtheorem{lemma}[theorem]{Lemma}
-\newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{definition}
-\newtheorem{definition}[theorem]{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
 \theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
+\newtheorem{remark}{Remark}
 
-\newcommand{\Fp}{\mathbb{F}\sb{p}}
+\newcommand{\Fp}{\mathbb{F}_p}
 \newcommand{\LT}{\mathrm{LT}}
 \newcommand{\LM}{\mathrm{LM}}
 \newcommand{\HF}{\mathrm{HF}}
 \newcommand{\rk}{\mathrm{rk}}
-\newcommand{\Tr}{\mathrm{Tr}}
 \newcommand{\Syz}{\mathrm{Syz}}
 \newcommand{\lcm}{\mathrm{lcm}}
+\newcommand{\diag}{\mathrm{diag}}
 
-\title{\textbf{Breaking Reduced-Round Fixed-MDS Poseidon-31 Compression Mode:\\
-Krylov--ICML Elimination, Pure-Cube Solving-Degree Sharpening,\\
-and Practical 279-Bit Gray-Code Collisions}}
+\title{Algebraic and Subspace-Trail Collision Attacks on Reduced-Round\\
+Poseidon-31 in Compression Mode}
 
 \author{Alex Lee\\
+Independent Researcher\\
 \texttt{alex@hushantech.com}}
 
-\date{December 18, 2026}
+\date{December 22, 2026}
 
 \begin{document}
+\setlength{\emergencystretch}{1.5em}
 \maketitle
 
 \begin{abstract}
-We present two cryptanalytic advances against canonical fixed-MDS \textbf{Poseidon-31} (Poseidon1 over the KoalaBear prime $p = 2^{31} - 2^{24} + 1 = 2130706433$, state width $t = 16$, S-box $S(x) = x^3 \bmod p$, full round count $(R_F, R_P) = (8, 20)$) in feed-forward compression mode $H_\ell(x) = (\pi(x) + x)[:\ell]$. Both standard canonical fixed MDS layers passing \texttt{verify\_mds\_matrix} Algorithms~1--3 are covered: the Cauchy MDS matrix and the Plonky3 circulant MDS matrix. Adaptive or round-constant-tuned MDS constructions (\texttt{ePrint 2026/1579}, \texttt{2026/1760}) are explicitly excluded as out of model.
-
-\begin{enumerate}
-\item \textbf{Canonical Symmetric-$R_F$ 256-Bit Security Track ($\ell = 9$, 279-bit output; birthday $2^{139.45}$, claimed 128-bit security):}
-\begin{itemize}
-\item \emph{Practical 10-round $(2, 8, \ell=9)$ collisions:} Extending $R_F = 2$ subspace-trail and Gray-code search across $(m=1, k_2=1)$ active and suffix partial rounds (Theorem~\ref{thm:gray}), we derive an exact backward hit condition with rate $2/p$ ($\approx 2^{30}$ trials). Replacing the 39-multiplication inverse S-box evaluation with a \textbf{4-multiplication cubic-bijection test} $(u + T_\pm)^3 \equiv c_0^3 s_1 \pmod p$ yields measured paired inner-loop speedups of $10.845\times$ (Cauchy, $93.732\,\mathrm{M/s}$) and $9.822\times$ (Plonky3, $97.853\,\mathrm{M/s}$), producing verified 279-bit collisions on both MDS layers ($1.511 \times 10^9$ and $0.566 \times 10^9$ tested candidates).
-\item \emph{Asymptotic symmetric $R_F = 4$ ($2 + R_P + 2$) collisions up to 12 rounds $(4, 8)$:} Composing Inactive-Coordinate Midpoint Lift (ICML) with an $8 \times 8$ separable-cubic Krylov linear bijection absorbs all $R_P \le 8$ partial rounds with \textbf{zero auxiliary variables} ($N : 16 \to 8$, Theorem~\ref{thm:krylov}). Pure-cube top weighted-homogeneous forms $\tilde{f}_i^{\mathrm{top}}(u) = \phi(F_i)$ satisfy $\LT_{\mathrm{wgrevlex}}(I) = \langle \phi(\LT_{\mathrm{grevlex}}(\langle F \rangle)) \rangle$ via Koszul-syzygy filtering and cap active F5 degrees at $d_{\mathrm{sol}}^w \le 3 D_{\mathrm{reg}}(F) = 24 d_z - 21$ ($171$ vs.\ $D_{\mathrm{reg}}^w = 185$ for $(4, 8)$; Theorem~\ref{thm:purecube}). Lifting from $\ell = 8$ to $\ell = 9$ via $\binom{16}{7} p / 2 \approx 2^{43.47} \gg p$ distinct outer slices under standard fast linear algebra ($\omega = 2.37$ with fast or sparse Wiedemann FGLM) gives $(4, 1)$ at $2^{110.84}$ ($2^{125.67}$ at $\omega = 2.81$, with classical dense $O(N D_I^3)$ FGLM costing only $2^{110.74} < 2^{110.84}$), $(4, 5)$ below 128-bit security at $2^{125.27}$ ($2^{126.47}$ unsharpened), and 12-round $(4, 8)$ below the birthday bound at $2^{136.08}$ ($2^{138.18}$ unsharpened). On full $t = 16$ $(4, 8)$ ($d_z = 8$), we prove $V_{\mathbb{P}^1}(F) = \emptyset$ and $V_{\mathbb{P}^2}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ on generic slices through $\ker(b_{(3)})$ and identify $(4, 8)$ as the sharp $R_F = 4$ frontier ($(4, 9)$ stays on the 7-DoF $N = 9$ family with $+2\log_2 p$ lift, costing $2^{173.40} > 2^{139.45}$; Proposition~\ref{prop:rp9}).
-\end{itemize}
-\item \textbf{Companion Asymmetric-$R_F$, 248-Bit, and Reduced-Output Algebraic Witnesses:} We provide concrete 11-round 248-bit $(2, 9, \ell=8)$ Gray-code collisions on both MDS layers ($1.147 \times 10^9$ and $1.660 \times 10^9$ candidates); asymmetric $(2, 8, 1)$ ($\ell = 9$ at $2^{89.03}$ for $\omega = 2.37$, $2^{99.80}$ for $\omega = 2.81$) and $(2, 9, 1)$ ($N = 9$, $2^{121.70} < 2^{128}$); 12 verified Krylov--ICML bivariate-resultant $\ell = 2$ witnesses through 12-round $(4, 8)$; and 6 end-to-end 3-variate \texttt{wgrevlex} Gr\"obner-basis plus Stickelberger $\ell = 3$ (93-bit) witnesses through $(2, 8, 1)$ ($\dim = 216$).
-\end{enumerate}
-
-\textbf{Canonical full-round Poseidon-31 $(R_F = 8, R_P = 20)$ remains unbroken.} All theorems, regularity probes, benchmarks, and \textbf{34 concrete reduced-round witnesses} (12 \texttt{r01} baseline, 16 \texttt{r02}, and 6 \texttt{r03}) pass deterministic cold verification under an empty environment (\texttt{env -i}) on both the Python reference verifier and a zero-shared-code ISO~C99 verifier ($34/34$ positive passes and $34/34$ perturb-1 negative rejections).
+We study the collision resistance of reduced-round Poseidon over the 31-bit KoalaBear prime $p = 2^{31} - 2^{24} + 1$ with state width $t = 16$, S-box $x^3$, and standard fixed Cauchy or Plonky3 circulant MDS matrices in feed-forward compression mode. At 256-bit security ($\ell = 9$ words, 279 bits), the CICO capacity $t - 2\ell$ is non-positive, blocking direct subspace restriction. We present two attacks overcoming this barrier. For $R_F = 2$, extending subspace-trail search across one active and one trailing zero-difference partial round yields a probability-$2/p$ backward test requiring four multiplications rather than inverse S-box exponentiation; reflected Gray-code enumeration delivers an order-of-magnitude inner-loop speedup and concrete 10-round 279-bit and 11-round 248-bit collisions on both MDS layers. For $R_F = 4$, composing inactive-coordinate midpoint lifting with an $8 \times 8$ Krylov bijection eliminates up to $R_P \le 8$ partial rounds without auxiliary variables, and pure-cube leading forms cap active F5 solving degrees via Koszul syzygies below the weighted Macaulay bound for $R_P \ge 2$. Under regularity assumptions and fast linear algebra ($\omega = 2.37$), lifting from $\ell = 8$ to $\ell = 9$ breaks 128-bit security up to 9 rounds ($R_P = 5$) and beats the $2^{139.45}$ birthday bound up to 12 rounds ($R_P = 8$). Full-round Poseidon-31 ($R_F = 8, R_P = 20$) remains unaffected; 34 verified witnesses and verification code are publicly available.
 \end{abstract}
 
-\noindent\textbf{Keywords:} Poseidon-31, KoalaBear field, compression mode, algebraic cryptanalysis, Krylov--ICML elimination, weighted Gr\"obner basis, Koszul syzygies, F5 solving degree, Gray-code collision search.
+\noindent\textbf{Keywords:} Poseidon, KoalaBear field, compression mode, algebraic cryptanalysis, Krylov elimination, Koszul syzygies, collision.
 
 \section{Introduction}
 \label{sec:intro}
 
-Poseidon~\cite{poseidon1} is an arithmetization-oriented cryptographic permutation deployed broadly in zero-knowledge proof systems. Under the Ethereum Foundation / Poseidon Initiative \emph{Attack Reward Program 2026} (Prize Problem Ledger PPL~167~\cite{ppl167,poseidoninit}), \textbf{Poseidon-31} designates Poseidon1 instantiated over the 31-bit KoalaBear prime
+Poseidon~\cite{poseidon1} is an arithmetization-oriented cryptographic permutation deployed in zero-knowledge proof systems. Within the Ethereum Foundation Poseidon Initiative cryptanalysis program~\cite{poseidoninit}, Poseidon-31 designates Poseidon1 over the 31-bit KoalaBear prime
 \[
 p = 2^{31} - 2^{24} + 1 = 2130706433 \equiv 5 \pmod{12},
 \]
-with state width $t = 16$, cubic power S-box $S(x) = x^3 \bmod p$, and canonical round counts $(R_F, R_P) = (8, 20)$ (28 total rounds), operated in feed-forward compression mode $H_\ell(x) = (\pi(x) + x)[:\ell]$. Because each KoalaBear word encodes $\log_2 p = 30.9887$ bits, targeting 256-bit collision resistance corresponds to $\ell = 9$ output words (279 bits, generic birthday bound $p^{4.5} \approx 2^{139.45}$, claimed security 128 bits), while $\ell = 8$ yields 248 bits (generic birthday $p^4 \approx 2^{123.95}$).
+with state width $t = 16$, cubic S-box $S(x) = x^3 \bmod p$, and full round counts $(R_F, R_P) = (8, 20)$ ($28$ rounds total), operated in feed-forward compression mode $H_\ell(x) = (\pi(x) + x)[:\ell]$. Because $\log_2 p = 30.9887$, targeting 256-bit collision resistance corresponds to $\ell = 9$ output words ($279$ bits, generic birthday bound $p^{4.5} \approx 2^{139.45}$, claimed security $128$ bits), while $\ell = 8$ gives $248$ bits (birthday bound $p^4 \approx 2^{123.95}$).
 
-The November~2024 baseline Poseidon Cryptanalysis Survey~\cite{survey2024} contains zero concrete attacks on Poseidon-31 / KoalaBear in its summary Table~2, bounding compression-mode collisions only generically by $|\Fp|^{\ell/2}$. Subsequent 2025--2026 publications---including subspace-trail Gr\"obner attacks~\cite{eprint2025-954}, Graeffe/NTT univariate methods~\cite{eprint2025-1916}, weighted Gr\"obner modeling~\cite{eprint2025-2040}, small-scale resultant attacks~\cite{eprint2026-150}, linear and nonlinear subspace trail bounds~\cite{eprint2026-967,eprint2026-1792}, degree annihilation~\cite{eprint2026-1254}, smart subspace restriction~\cite{eprint2026-1692}, and resultant solvers~\cite{eprint2026-1905,eprint2026-1969,eprint2026-3174}---concentrate primarily on permutation CICO-$k$ ($k \le 3$) or sponge settings where the standard extra-constraint capacity $E_c = t - 2\ell$ remains positive. At $\ell \ge t/2 = 8$, however, $E_c = 16 - 2\ell \le 0$ collapses, blocking direct CICO-$\ell$ subspace restriction. Meanwhile, two full-round 28-round KoalaBear papers (\texttt{ePrint 2026/1579}~\cite{eprint2026-1579} and \texttt{2026/1760}~\cite{eprint2026-1760}) rely on adaptively chosen MDS matrices and are therefore out of model under the fixed-MDS Attack Reward Program~2026.
+The November 2024 Poseidon cryptanalysis survey~\cite{survey2024} gives no concrete reduced-round attack table for Poseidon-31 over KoalaBear, bounding compression collisions generically by $|\Fp|^{\ell/2}$. Subsequent cryptanalyses have advanced CICO-$k$ solving via subspace-trail Gr\"obner bases~\cite{eprint2025-954,eprint2026-967,eprint2026-1792}, Graeffe/NTT univariate methods~\cite{eprint2025-1916}, weighted Gr\"obner modeling~\cite{eprint2025-2040}, degree annihilation~\cite{eprint2026-1254}, smart subspace restriction~\cite{eprint2026-1692}, and bivariate or Dixon resultant solvers~\cite{eprint2026-150,eprint2026-1905,eprint2026-1969,eprint2026-3174}. When targeting compression mode with $\ell \ge t/2 = 8$, however, the standard CICO capacity $E_c = t - 2\ell \le 0$ vanishes, preventing direct CICO-$\ell$ subspace restriction. Separately, Vitto~\cite{eprint2026-1579} shows how to reach a finite subspace trail through all four initial full rounds of KoalaBear Poseidon for CICO-2 and CICO-3 by constructing a round-constant-dependent MDS matrix, and Jo~\cite{eprint2026-1760} presents a full 28-round compression collision using an adaptively chosen MDS matrix. Here we restrict strictly to standard fixed canonical MDS matrices passing the reference verification checks~\cite{poseidontools}: the Cauchy matrix and the Plonky3 circulant matrix.
 
-\subsection{Contributions}
-\label{sec:contributions}
+\paragraph{Summary of results.}
+First, for symmetric $R_F = 4$ ($2 + R_P + 2$) and asymmetric $(2, R_P, 1)$ splits (Section~\ref{sec:krylov}), we compose inactive-coordinate midpoint lifting with an $8 \times 8$ separable-cubic Krylov bijection to eliminate all $R_P \le 8$ partial rounds with zero auxiliary variables ($N : 16 \to 8$, Theorem~\ref{thm:krylov}). The resulting top weighted-homogeneous forms are pure cubes $\phi(F_i)$ of homogeneous degree-$d_z$ polynomials ($d_z = 2$ for $r_{f1} = 1$, $d_z = 8$ for $r_{f1} = 2$). Whenever $(F_0, \dots, F_7)$ is regular, Koszul-syzygy filtering preserves leading monomials under weighted \texttt{grevlex} and ensures that the reduced Gr\"obner basis lies in the row space of the degree-$\le 3 D_{\mathrm{reg}}(F) = 24 d_z - 21$ weighted Macaulay / Matrix-F5 system (Theorem~\ref{thm:purecube}), strictly below the weighted Macaulay bound $24 d_z - 23 + 2 R_P$ for every $R_P \ge 2$. Lifting from $\ell = 8$ to $\ell = 9$ over $\binom{16}{7} p / 2 \approx 2^{43.47} \gg p$ distinct outer slices under fast linear algebra ($\omega = 2.37$ with fast or sparse FGLM) gives $(4, 1)$ at $2^{110.84}$ ($2^{125.67}$ at $\omega = 2.81$; classical dense FGLM costs $2^{110.74}$), $(4, 5)$ at $2^{125.27} < 2^{128}$, and 12-round $(4, 8)$ at $2^{136.08} < 2^{139.45}$. In Section~\ref{sec:probes}, we confirm $\LM(G_u) = \phi(\LM(G_z))$ on eight inhomogeneous slices, verify $V_{\mathbb{P}^1}(F) = V_{\mathbb{P}^2}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ on generic slices through $\ker(\tilde{b})$ for full $t = 16$ $(4, 8)$ ($d_z = 8$), and analyze $R_P = 9$ (Proposition~\ref{prop:rp9}), identifying $(4, 8)$ as the sharp symmetric $R_F = 4$ frontier of this family.
 
-We close the fixed-MDS compression-mode gap on both canonical Cauchy and Plonky3 circulant MDS layers through four tightly integrated contributions:
-\begin{itemize}
-\item \textbf{Krylov--ICML Zero-Auxiliary Elimination and Pure-Cube F5 Sharpening (Section~\ref{sec:krylov}):} For $(r_{f0}=2, R_P \le 8, r_{f1} \in \{1, 2\})$ with $\ell_{\mathrm{in}} = 8$ ($x[:8] = y[:8]$), Theorem~\ref{thm:krylov} composes ICML with an $8 \times 8$ separable-cubic Krylov bijection to eliminate all $R_P \le 8$ partial rounds using exactly $N = 8$ variables and zero auxiliary variables, proving exact weighted degrees ($6$ for $r_{f1}=1$, $24$ for $r_{f1}=2$) and mandatory degree-$(3d_z - 1)$ vanishing ($\tilde{f}_{(5)} \equiv 0$, $\tilde{f}_{(23)} \equiv 0$). Theorem~\ref{thm:purecube} proves that pure-cube leading forms $\tilde{f}_i^{\mathrm{top}}(u) = \phi(F_i)$ yield Koszul-syzygy leading-term invariance $\LT_{\mathrm{wgrevlex}}(I) = \langle \phi(\LT_{\mathrm{grevlex}}(\langle F \rangle)) \rangle$ and cap active F5 degrees at $d_{\mathrm{sol}}^w \le 3 D_{\mathrm{reg}}(F) = 24 d_z - 21 < D_{\mathrm{reg}}^w = 24 d_z - 23 + 2 R_P$ for all $R_P \ge 2$. Lifting $\ell = 8 \to 9$ over $\binom{16}{7} p / 2 \approx 2^{43.47} \gg p$ independent outer slices yields sub-128-bit symmetric attacks at $(4, 1)$ ($2^{110.84}$ at $\omega=2.37$; $2^{125.67}$ at $\omega=2.81$) and $(4, 5)$ ($2^{125.27}$ at $\omega=2.37$), and sub-birthday 12-round $(4, 8)$ attacks ($2^{136.08}$ at $\omega=2.37$).
-\item \textbf{Empirical Regularity, Full $t=16$ $d_z=8$ Projective Vanishing, and the $R_P=9$ Frontier (Section~\ref{sec:probes}):} Across both MDS layers, 8 inhomogeneous \texttt{wgrevlex} slices confirm $\LM(G_u) = \phi(\LM(G_z))$, exact degree cap realization, and zero active pairs above $3 D_{\mathrm{reg}}(F)$ (isolating higher-degree plain-Buchberger steps solely to $1$ or $2$ zero-reducing verification pairs). On full $t=16$ $(4, 8)$ ($d_z = 8$), we directly prove $V_{\mathbb{P}^1}(F) = \emptyset$ and $V_{\mathbb{P}^2}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ on generic subspaces through $z^* = \ker(b_{(3)})$. Proposition~\ref{prop:rp9} rigorously analyzes the $R_P = 9$ boundary ($|Z_0| = 6, |A| = 10$), showing $(2, 9, 1)$ reaches $2^{121.70} < 2^{128}$ while symmetric $(4, 9)$ jumps to $2^{173.40} > 2^{139.45}$, establishing $(4, 8)$ as the sharp symmetric $R_F = 4$ frontier.
-\item \textbf{Practical 279-Bit Gray-Code Collisions via 4-Multiplication Cubic Bijection (Section~\ref{sec:gray}):} Extending $R_F = 2$ subspace trails across $(m = 1, k_2 = 1)$ active and suffix partial rounds (Theorem~\ref{thm:gray}), we derive an exact $2/p$ backward hit equation and replace the 39-multiplication inverse S-box evaluation by a 4-multiplication cubic-bijection test $(u + T_\pm)^3 \equiv c_0^3 s_1 \pmod p$. Controlled paired 50-block benchmarks ($3{,}276{,}800$ candidates, \texttt{hits\_match=true}) measure $10.845\times$ speedup on Cauchy ($93.732\,\mathrm{M/s}$) and $9.822\times$ on Plonky3 ($97.853\,\mathrm{M/s}$). Cumulative multi-slice single-core searches find concrete 10-round 279-bit $(2, 8, \ell=9)$ and 11-round 248-bit $(2, 9, \ell=8)$ collisions on both MDS layers.
-\item \textbf{34 Cold-Verified Witnesses and Zero-Shared-Code Dual Verifiers (Section~\ref{sec:witnesses} and Appendix~\ref{app:repro}):} Every claim is backed by 34 verified witnesses---12 \texttt{r01} baseline witnesses, 12 Krylov--ICML \texttt{out\_len=2} witnesses through 12-round $(4, 8)$, 4 Gray-code 279/248-bit witnesses, and 6 end-to-end 3-variate \texttt{wgrevlex} GB plus Stickelberger \texttt{out\_len=3} (93-bit) witnesses through $(2, 8, 1)$---independently checked by both \texttt{verifier/verify\_poseidon31.py} and a standalone ISO~C99 verifier (\texttt{r03/release/indep\_verify\_c99.c}, $34/34$ positive passes and $34/34$ \texttt{x[0]+1} negative rejections) under single-core $\le 512\,\mathrm{MiB}$ and $\le 85\,\mathrm{s}$ per-invocation guards.
-\end{itemize}
+Second, for practical $R_F = 2$ collision search (Section~\ref{sec:gray}), extending subspace trails across one active partial round and one trailing zero-difference partial round yields a probability-$2/p$ backward hit condition (Theorem~\ref{thm:gray}). Replacing the 39-multiplication inverse S-box exponentiation by the exact 4-multiplication cubic-bijection test $(u + T_\pm)^3 \equiv c_0^3 s_1 \pmod p$ yields paired single-core inner-loop speedups of $10.845\times$ on Cauchy ($93.732\,\mathrm{M/s}$) and $9.822\times$ on Plonky3 ($97.853\,\mathrm{M/s}$), finding concrete 10-round 279-bit $(2, 8, \ell = 9)$ and 11-round 248-bit $(2, 9, \ell = 8)$ collisions on both MDS layers. All $34$ verified witnesses (including $12$ bivariate-resultant $\ell = 2$ collisions through 12-round $(4, 8)$ and $6$ end-to-end 3-variate Gr\"obner-basis plus Stickelberger $\ell = 3$ collisions) and Python/C99 verification scripts are hosted at \url{https://github.com/kingsgold/poseidon31-compression-cryptanalysis}, with the full colliding pairs for both flagship 10-round 279-bit collisions printed in Appendix~\ref{app:witnesses}. Full-round Poseidon-31 $(R_F = 8, R_P = 20)$ remains unbroken.
 
-\begin{remark}[Scope Boundary and Full-Round Security]
-Full-round canonical Poseidon-31 $(R_F = 8, R_P = 20)$ remains \textbf{unbroken}. Full 8-variable regularity of $F(z)$ over $\overline{\mathbb{F}}_p$ at $d_z = 8$ (and of the $N = 9$ compatibility-plus-output system at $R_P = 9$) remains an empirically corroborated regularity assumption rather than a proof over $\overline{\mathbb{F}}_p$; accordingly, conservative unsharpened Macaulay $D_{\mathrm{reg}}^w$ figures are paired alongside $d_{\mathrm{sol}}^w$ throughout. Likewise, all $\omega = 2.37$ totals (and classical dense FGLM exceptions noted in Section~\ref{sec:lift}) follow the asymptotic EF Survey convention omitting constants, polylogarithmic factors, and RAM footprint.
+\begin{remark}[Regularity and asymptotic conventions]
+Full 8-variable regularity of $F(z)$ over $\overline{\mathbb{F}}_p$ at $d_z = 8$ is an empirically corroborated regularity assumption rather than a proof over $\overline{\mathbb{F}}_p$, and $R_P = 9$ regularity is an assumed hypothesis (not probed via Hilbert functions); accordingly, unsharpened weighted Macaulay bounds are paired alongside sharpened degrees throughout. All $\omega = 2.37$ exponents follow the asymptotic survey convention~\cite{survey2024}, omitting constant factors, polylogarithmic terms, and memory footprint.
 \end{remark}
 
-\section{Preliminaries and Threat Model}
+\section{Preliminaries and Complexity Model}
 \label{sec:prelim}
 
-\subsection{Canonical Poseidon-31 Specification}
+\subsection{Poseidon-31 Specification}
 \label{sec:spec}
 
-We instantiate canonical Poseidon1~\cite{poseidon1,poseidontools} over the KoalaBear prime field $\Fp$ with
-\[
-p = 2^{31} - 2^{24} + 1 = 2130706433.
-\]
-Note that $p \equiv 5 \pmod{12}$ and $p \equiv 2 \pmod{3}$. Consequently:
+Over KoalaBear $p = 2^{31} - 2^{24} + 1$, we have $p - 1 = 2^{24} \cdot 127$ (coprime to $3$), so $S(x) = x^3 \bmod p$ is a bijection with inverse exponent $\alpha^{-1} = (2p - 1)/3 = 1420470955 = \texttt{0x54AAAAAB}$. Since $p \equiv 5 \pmod{12}$ and $p \equiv 2 \pmod{3}$, quadratic reciprocity gives $\left(\frac{-1}{p}\right) = +1$, $\left(\frac{-3}{p}\right) = -1$, and $\left(\frac{3}{p}\right) = -1$.
+
+A round split $(r_{f0}, R_P, r_{f1})$ (abbreviated $(2r_f, R_P)$ when $r_{f0} = r_{f1} = r_f$) applies $r_{f0}$ initial full rounds, $R_P$ partial rounds (S-box on lane~$0$ only), and $r_{f1}$ final full rounds, each performing $\mathrm{AddRoundConstants} \to \mathrm{S\text{-}box} \to M$ on width $t = 16$. We cover both fixed canonical MDS matrices passing the Poseidon reference verification algorithms~\cite{poseidontools}:
 \begin{enumerate}
-\item $\gcd(3, p - 1) = \gcd(3, 2^{24} \cdot 127) = 1$, so the cubic S-box $S(x) = x^3 \bmod p$ is a bijection on $\Fp$ with inverse $S^{-1}(y) = y^{\alpha^{-1}} \bmod p$, where $\alpha^{-1} = (2p - 1)/3 = 1420470955 = \texttt{0x54AAAAAB}$;
-\item By quadratic reciprocity, $\left(\frac{-1}{p}\right) = +1$, $\left(\frac{-3}{p}\right) = \left(\frac{p}{3}\right) = \left(\frac{2}{3}\right) = -1$, and hence $\left(\frac{3}{p}\right) = -1$. Both identities play an essential role in Section~\ref{sec:gray}.
+\item \emph{Cauchy MDS}: $M_{i,j} = (i - t - j)^{-1} \bmod p$ for $0 \le i, j < 16$ ($t = 16$, so $M_{0,0} = (-16)^{-1} \bmod p = 133169152$).
+\item \emph{Plonky3 right-circulant MDS}: $M_{i,j} = r_{(j - i) \bmod 16}$ (so $M_{1,0} = r_{15} = 3$ and $M_{0,0} = 1$), with first row
+\[
+r = [1, 1, 51, 1, 11, 17, 2, 1, 101, 63, 15, 2, 67, 22, 13, 3].
+\]
 \end{enumerate}
 
-The permutation state has width $t = 16$ field elements in $\Fp^{16}$. Canonical full rounds are $R_F = 8$ ($r_{f0} = 4$ initial full rounds, $r_{f1} = 4$ final full rounds) and $R_P = 20$ partial rounds (28 total rounds). We write generalized possibly asymmetric round splits as $(r_{f0}, R_P, r_{f1})$ with $R_F = r_{f0} + r_{f1}$, abbreviating symmetric splits $(r_f, R_P, r_f)$ as $(2 r_f, R_P)$. Each round executes $\mathrm{AddRoundConstants} \to \mathrm{S\text{-}box} \to M$:
-\begin{itemize}
-\item \textbf{Initial $r_{f0}$ full rounds:} $s \leftarrow M \bigl(S(s_0 + c_0), \dots, S(s_{15} + c_{15})\bigr)^T$;
-\item \textbf{$R_P$ partial rounds:} $s \leftarrow M \bigl(S(s_0 + c_0), s_1 + c_1, \dots, s_{15} + c_{15}\bigr)^T$ (S-box applied solely to lane~0);
-\item \textbf{Final $r_{f1}$ full rounds:} identical in structure to the initial full rounds.
-\end{itemize}
-
-\noindent\textbf{Round Constants:} Round constants are produced by the canonical 80-bit Grain LFSR parameterized by $(31, 3, 16, R_F, R_P)$ with initial bit vector
+\paragraph{Round-constant generator.}
+All our attacks are agnostic to the round-constant values. For concrete reproducibility of the witnesses in Section~\ref{sec:witnesses} and Appendix~\ref{app:witnesses}, we use an 80-bit \emph{raw unshrunk} Grain LFSR (note that this differs from the self-shrinking variant in~\cite{poseidon1}) initialized with big-endian bit fields
 \[
 [1, 0, 0] \,\|\, \mathrm{bits}(3, 5) \,\|\, \mathrm{bits}(31, 10) \,\|\, \mathrm{bits}(16, 10) \,\|\, \mathrm{bits}(R_F, 10) \,\|\, \mathrm{bits}(R_P, 10) \,\|\, 1^{32},
 \]
-feedback taps $\{0, 13, 23, 38, 51, 62\}$, 160 warmup clock cycles, and rejection sampling into $[0, p - 1]$ (with canonical Plonky3 constants~\cite{plonky3} checked separately at $(8, 20)$ in the C99 self-test vectors).
+where $R_F = r_{f0} + r_{f1}$. Each clock outputs $s_0$, computes $b_{\mathrm{new}} = s_0 \oplus s_{13} \oplus s_{23} \oplus s_{38} \oplus s_{51} \oplus s_{62}$, shifts left, and appends $b_{\mathrm{new}}$. After $160$ warm-up clocks, each field element reads $31$ consecutive raw MSB-first bits (without self-shrinking) and rejects values $\ge p$, consuming elements row-major across all $16$ lanes of every round. (For reference, the first four round-0 words are\\
+$[779356715, 502625588, 1096250498, 729929795]$ at $(2, 8)$ and\\
+$[881987101, 892056527, 130348354, 743960503]$ at $(2, 9)$.) Separate Plonky3 constants~\cite{plonky3} at $(8, 20)$ are cross-checked inside the verification suite.
 
-\noindent\textbf{Fixed Canonical MDS Layers:} Both standard fixed matrices pass \texttt{verify\_mds\_matrix} Algorithms~1--3~\cite{poseidontools} (confirming MDS branch number $t + 1 = 17$ and absence of invariant subspace trails):
-\begin{enumerate}
-\item \emph{Cauchy MDS:} $M_{i,j} = (i - t - j)^{-1} \bmod p$ for $0 \le i, j < 16$ (with $t = 16$);
-\item \emph{Plonky3 circulant MDS:} circulant matrix with first row
-\[
-[1, 1, 51, 1, 11, 17, 2, 1, 101, 63, 15, 2, 67, 22, 13, 3].
-\]
-\end{enumerate}
-
-\subsection{Compression Mode, Track Signposting, and CICO Capacity Barrier}
-\label{sec:modes}
-
-In feed-forward compression mode (\texttt{poseidon/poseidon.py} in~\cite{poseidontools}), an $\ell$-word digest is defined by
-\[
-H_\ell(x) := (\pi(x) + x)[:\ell] \in \Fp^\ell, \qquad x \in \Fp^{16}.
-\]
-A collision is a pair $x \neq y \in \Fp^{16}$ with $H_\ell(x) = H_\ell(y)$. Throughout this paper we strictly separate two reporting tracks:
-\begin{itemize}
-\item \textbf{Canonical Symmetric-$R_F$ 279-Bit Track (Primary PPL~167 Target):} $\ell = 9$ words ($278.90$ bits, generic birthday $2^{139.45}$, claimed security 128 bits), covering practical $(2, 8, \ell=9)$ concrete collisions and asymptotic $(4, 1) \dots (4, 8)$ collision bounds.
-\item \textbf{Companion Track:} 248-bit $(2, 9, \ell=8)$ concrete collisions (generic birthday $2^{123.95}$), asymmetric splits $(2, R_P, 1)$, and reduced-output algebraic witnesses at $\ell \in \{1, 2, 3\}$.
-\end{itemize}
-
-Standard permutation CICO-$\ell$ modeling fixes $\ell$ input words and demands $\ell$ output words match a target, leaving extra-constraint capacity $E_c = t - 2\ell$. For 256-bit compression ($\ell \in \{8, 9\}$) at $t = 16$, $E_c = 16 - 2\ell \le 0$ collapses, preventing CICO subspace restriction. In contrast, our middle-start feed-forward cancellation enforces $x[:\ell_{\mathrm{in}}] = y[:\ell_{\mathrm{in}}]$ so that feed-forward differences vanish identically on lanes $0, \dots, \ell_{\mathrm{in}} - 1$, retaining $E_c = t - \ell_{\mathrm{in}} = 8$ degrees of freedom at $\ell_{\mathrm{in}} = 8$ and surviving $\ell = 9$ via outer-slice $1/p$ lifting.
-
-\subsection{Asymptotic Complexity Conventions}
+\subsection{Compression Mode and Asymptotic Complexity Conventions}
 \label{sec:metrics}
 
-Following the Nov~2024 EF Survey~\cite{survey2024} and standard algebraic cryptanalysis methodology, Table~\ref{tab:f4-fglm} and Proposition~\ref{prop:rp9} report asymptotic operation exponents in $\log_2$ field operations:
+In feed-forward compression mode, $H_\ell(x) = (\pi(x) + x)[:\ell] \in \Fp^\ell$. Our primary target is 279-bit output ($\ell = 9$, generic birthday $2^{139.45}$, claimed security $128$ bits), alongside companion 248-bit ($\ell = 8$, birthday $2^{123.95}$), asymmetric $(2, R_P, 1)$, and reduced-output ($\ell \in \{1, 2, 3\}$) algebraic witnesses. Setting $x[:\ell_{\mathrm{in}}] = y[:\ell_{\mathrm{in}}]$ cancels feed-forward differences on lanes $0, \dots, \ell_{\mathrm{in}} - 1$, retaining $E_c = t - \ell_{\mathrm{in}} = 8$ degrees of freedom at $\ell_{\mathrm{in}} = 8$.
+
+Following~\cite{survey2024}, we report $\log_2$ field operations for:
 \begin{itemize}
-\item \textbf{F4 / F5 Linear Algebra:} $\log_2\bigl(M(d_{\max})^\omega\bigr)$, where $M(d_{\max}) = [t^{d_{\max}}] \frac{\prod_{i} (1 + t + \dots + t^{d_{\max}})}{(1 - t)}$---specifically, for $N$ variables of weights $w_1, \dots, w_N$ and solving/regularity degree $d$,
-\[
-M_w(d) = \sum_{j=0}^{d} [t^j] \prod_{i=1}^{N} \frac{1}{1 - t^{w_i}},
-\]
-evaluated with matrix-multiplication exponents $\omega \in \{2.81, 2.37\}$ (Strassen and fast matrix multiplication).
-\item \textbf{Change of Ordering (FGLM):} $\log_2(N D_I^c)$, reporting classical dense Gaussian elimination ($c = 3$), fast linear algebra ($c \in \{2.81, 2.37\}$), and noting sparse Krylov/Wiedemann FGLM scaling $O(N D_I^2)$~\cite{fglm1993,wiedemann1986}.
-\item \textbf{Explicit Omissions:} Small constant prefactors, polylogarithmic factors, RAM footprint, and univariate Cantor--Zassenhaus root-finding $\tilde{O}(D_I \log p)$ (negligible relative to $M(d_{\max})^\omega$) are omitted, matching~\cite{survey2024}.
+\item Weighted F4/F5 linear algebra: $\log_2(M_w(d)^\omega)$ with $\omega \in \{2.81, 2.37\}$, where for $N$ variables of positive weights $w = (w_1, \dots, w_N)$ and degree $d$,
+\begin{equation}
+\label{eq:macaulay}
+M_w(d) = [t^d] \frac{1}{(1 - t) \prod_{i=1}^{N} (1 - t^{w_i})} = \sum_{j=0}^{d} [t^j] \prod_{i=1}^{N} \frac{1}{1 - t^{w_i}}
+\end{equation}
+(reducing to $M_w(d) = \binom{d+N}{N}$ when $w = 1^N$).
+\item Basis conversion (FGLM): $\log_2(N D_I^c)$ for $c \in \{3, 2.81, 2.37\}$ (and sparse Wiedemann scaling $O(N D_I^2)$~\cite{fglm1993,wiedemann1986}).
+\item Lifting to $\ell = 9$: totals report the dominant-stage exponent $\max(\mathrm{F4}, \mathrm{FGLM}) + \log_2 p$, omitting constants, polylogarithmic factors, RAM, and univariate root-finding $\tilde{O}(D_I \log p)$.
 \end{itemize}
 
-\section{Theorem 1: Krylov--ICML Elimination and Pure-Cube F5 Sharpening}
+\section{Krylov Elimination and Pure-Cube F5 Degree Cap}
 \label{sec:krylov}
 
-\subsection{Zero-Auxiliary Elimination (\texorpdfstring{$R_P \le 8$, $r_{f0} = 2$, $r_{f1} \in \{1, 2\}$}{RP <= 8, rf0 = 2, rf1 in {1, 2}})}
+\subsection{Zero-Auxiliary Elimination for \texorpdfstring{$R_P \le 8$}{RP <= 8}}
 \label{sec:thm1-elim}
 
-Fix $\ell_{\mathrm{in}} = 8$ so that $x[:8] = y[:8]$ and the input difference lies in $0^8 \times \Fp^8$. Choose any 7-element subset $Z_0 \subset \{0, \dots, 15\}$ (default $Z_0 = \{0, \dots, 6\}$) with complement $A = \{0, \dots, 15\} \setminus Z_0$ ($|A| = 9$). Let $e_0, \dots, e_{15}$ denote the standard basis of $\Fp^{16}$, and denote by $c^{(r)} \in \Fp^{16}$ the round constant vector entering round $r$. (We index the initial two full rounds as $0, 1$, the $R_P$ partial rounds as $2, \dots, 1 + R_P$, and the final full rounds as $2 + R_P, \dots, 1 + R_P + r_{f1}$.)
-
-\begin{theorem}[Zero-Auxiliary Krylov--ICML Elimination and Degree Gap]
-\label{thm:krylov}
-Let Poseidon-31 run with split $(r_{f0} = 2, R_P, r_{f1})$ where $1 \le R_P \le 8$ and $r_{f1} \in \{1, 2\}$, over any fixed MDS matrix $M \in \Fp^{16 \times 16}$ of branch number $17$. Fix $\ell_{\mathrm{in}} = 8$ and any $7$-subset $Z_0 \subset \{0, \dots, 15\}$ with complement $A$, and assume $\hat{\gamma} \in \Fp^{16}$ spans the $1$-dimensional Krylov kernel supported on $A$, $\tau \ge 1$ makes all $\mu_{A,i}^2$ nonzero squares on $A$, and the resulting $8 \times 8$ linear matrix $L$ is invertible. Then:
-\begin{enumerate}
-\item Introducing the $8$ partial-round lane-0 variables $u_0, \dots, u_7$ eliminates all $R_P \le 8$ partial rounds with \textbf{zero auxiliary variables} ($N : 16 \to 8$), reducing the $\ell = 8$ collision condition $H_8(x) = H_8(y)$ (modulo the codimension-9 spurious locus $\Lambda = 0$) to an exact $8 \times 8$ polynomial system $\tilde{f}_0(u) = \dots = \tilde{f}_7(u) = 0$.
-\item Assigning variable weights $w_j = 1$ for $0 \le j < R_P$ ($n_1 = R_P$) and $w_m = 3$ for $R_P \le m \le 7$ ($n_3 = 8 - R_P$), every polynomial $\tilde{f}_i$ has exact weighted degree $\deg_w(\tilde{f}_i) = 3 d_z$, where $d_z = 2$ for $r_{f1} = 1$ ($\deg_w = 6$) and $d_z = 8$ for $r_{f1} = 2$ ($\deg_w = 24$). For $R_P \le 7$, $\deg_{u_0} = 3 d_z$ and $\deg_{u_7} = d_z$; for $R_P = 8$, $\deg_{u_7} = 3 d_z$ as well.
-\item The weighted-homogeneous component of degree $3 d_z - 1$ vanishes identically: $\tilde{f}_{(5)} \equiv 0$ for $r_{f1} = 1$ and $\tilde{f}_{(23)} \equiv 0$ for $r_{f1} = 2$.
-\end{enumerate}
-\end{theorem}
-
-\begin{proof}
-We trace the pair $(x, y)$ through midpoint and half-difference coordinates $s_{\mathrm{mid}} := (s_x + s_y)/2$ and $\Delta := (s_x - s_y)/2$ (well-defined since $p$ is odd). Notice that for any cubic S-box $S(a) = a^3$,
-\[
-\begin{aligned}
-\frac{(m + d)^3 + (m - d)^3}{2} &= m\,(m^2 + 3 d^2), \\
-\frac{(m + d)^3 - (m - d)^3}{2} &= d\,(3 m^2 + d^2).
-\end{aligned}
-\]
-
-\emph{Step 1 (Round-1 difference cancellation on $Z_0$).}
-Because $x[:8] = y[:8]$, the pre-S-box input difference to Round~0 is $\Delta^{(0)} \in 0^8 \times \Fp^8$. The $7 \times 8$ submatrix $M_{Z_0, 8..15}$ has a nontrivial right kernel of dimension at least $1$. Selecting a nonzero kernel vector $\hat{\delta}_{\mathrm{pre}} \in 0^8 \times \Fp^8$ and setting $\hat{\delta}_1 := M \hat{\delta}_{\mathrm{pre}}$ gives $\hat{\delta}_{1,i} = 0$ for all $i \in Z_0$. Because $M$ is MDS with branch number $t + 1 = 17$, the support weight of $\hat{\delta}_{\mathrm{pre}}$ (at most $8$) plus the support weight of $\hat{\delta}_1$ must be at least $17$, forcing $\hat{\delta}_{1,i} \neq 0$ for all $i \in A$ ($|A| = 9$).
-
-Since the Round-0 full S-box layer is a bijection and Round-1 receives post-Round-0 state $\Delta^{(1)} = \lambda \hat{\delta}_1$ (for any nonzero free scaling parameter $\lambda \in \Fp^\times$, equivalently setting $\Lambda := \lambda^3 \in \Fp^\times$), the post-Round-1-S-box difference $\Delta_{\mathrm{post}}^{(1)} = (S_x - S_y)/2$ vanishes identically on $Z_0$ because $\hat{\delta}_{1,i} = 0$ for $i \in Z_0$.
-
-\emph{Step 2 (Krylov kernel across $R_P \le 8$ partial rounds).}
-Consider the $8 \times 9$ Krylov matrix $K$ with entries $K_{k, i} = (M^{k+1})_{0, i}$ for $0 \le k \le 7$ and $i \in A$. Since $K$ has 8 rows and 9 columns, it admits a nontrivial right kernel vector $\hat{\gamma}$ supported on $A$. Choose the smallest positive integer $\tau \ge 1$ such that for every $i \in A$,
+Fix $\ell_{\mathrm{in}} = 8$ (so $x[:8] = y[:8]$) and choose any $7$-element subset $Z_0 \subset \{0, \dots, 15\}$ (default $Z_0 = \{0, \dots, 6\}$) with complement $A$ ($|A| = 9$). Index initial full rounds as $0, 1$, partial rounds as $2, \dots, 1 + R_P$, and final full rounds as $2 + R_P, \dots, 1 + R_P + r_{f1}$. By the MDS property, the $7 \times 8$ submatrix $M_{Z_0, 8..15}$ has rank~$7$ and a $1$-dimensional right kernel spanned by a nonzero vector $\hat{\delta}_{\mathrm{pre}} \in 0^8 \times \Fp^8$. Put $\hat{\delta}_1 := M \hat{\delta}_{\mathrm{pre}}$ (zero on $Z_0$ and nonzero on all $9$ lanes of $A$ by branch number $17$). Let $\hat{\gamma}$ span the $1$-dimensional right kernel of the $8 \times 9$ Krylov matrix $K_{k,i} = (M^{k+1})_{0,i}$ ($0 \le k \le 7$, $i \in A$), extended by zeros on $Z_0$. Choose the smallest integer $\tau \ge 1$ such that
 \[
 \mu_{A,i}^2 := \frac{\tau \hat{\gamma}_i - \hat{\delta}_{1,i}^3}{3 \hat{\delta}_{1,i}}
 \]
-is a nonzero quadratic residue in $\Fp^\times$, and let $\mu_{A,i} \in \Fp^\times$ be a chosen square root. (For default $Z_0 = \{0, \dots, 6\}$, we obtain $\tau = 512$ for Cauchy MDS and $\tau = 481$ for Plonky3 MDS.)
+is a nonzero quadratic residue in $\Fp^\times$ for all $i \in A$, select square roots $\mu_{A,i} \in \Fp^\times$, and define $\mathrm{mid}_{A,i} := \mu_{A,i}^3 + 3 \mu_{A,i} \hat{\delta}_{1,i}^2$ on $A$ ($0$ on $Z_0$). Finally, let $L \in \Fp^{8 \times 8}$ be the matrix with columns $c \in \{0, \dots, 6\}$ given by $((M^{k+1})_{0, Z_0[c]})_{k=0}^7$ and column $7$ given by $((M^{k+1} \mathrm{mid}_A)_0)_{k=0}^7$. For default $Z_0 = \{0, \dots, 6\}$ (normalizing $\hat{\delta}_{\mathrm{pre}}$ and $\hat{\gamma}$ to unit last nonzero / first nonzero entry per the repository implementation), we verify $\tau = 512$, $\det(L) \bmod p = 558242470 \neq 0$ for Cauchy MDS, and $\tau = 481$, $\det(L) \bmod p = 141685505 \neq 0$ for Plonky3 MDS.
 
-Set the pre-Round-1-S-box midpoint on $A$ to $m_i := \lambda \mu_{A,i}$ and difference to $d_i := \lambda \hat{\delta}_{1,i}$, while leaving the post-Round-1-S-box midpoint on $Z_0$ as 7 free linear variables $w_0, \dots, w_6$ (with zero difference on $Z_0$). By the cubic midpoint and half-difference identities with $\Lambda = \lambda^3$:
-\[
-\begin{aligned}
-\Delta_{\mathrm{post}, i}^{(1)} &= \begin{cases} 0 & i \in Z_0, \\ \lambda \hat{\delta}_{1,i}\bigl(3\lambda^2 \mu_{A,i}^2 + \lambda^2 \hat{\delta}_{1,i}^2\bigr) = \Lambda \tau \hat{\gamma}_i & i \in A, \end{cases} \\
-S_{\mathrm{mid}, i}^{(R2)} &= \begin{cases} w_{\mathrm{pos}(i)} & i \in Z_0, \\ \lambda \mu_{A,i}\bigl(\lambda^2 \mu_{A,i}^2 + 3\lambda^2 \hat{\delta}_{1,i}^2\bigr) = \Lambda\bigl(\mu_{A,i}^3 + 3 \mu_{A,i} \hat{\delta}_{1,i}^2\bigr) & i \in A. \end{cases}
-\end{aligned}
-\]
-Here $\mathrm{pos} : Z_0 \to \{0, \dots, 6\}$ indexes the 7 lanes of $Z_0$, and both $S_{\mathrm{mid}}^{(R2)}$ and $\Delta_{\mathrm{post}}^{(1)}$ are strictly \textbf{linear} in $(w_0, \dots, w_6, \Lambda) \in \Fp^8$. Conversely, for any $\Lambda = \lambda^3 \neq 0$ and any $w \in \Fp^7$, the pair of post-Round-1-S-box states $S_{\mathrm{mid}}^{(R2)} \pm \Delta_{\mathrm{post}}^{(1)}$ pulls back uniquely through the bijective Round-1 S-box, $M^{-1}$, $c^{(1)}$, bijective Round-0 S-box, $M^{-1}$, and $c^{(0)}$ to a unique input pair $(x, y) \in \Fp^{16} \times \Fp^{16}$; moreover, on $A$ the pre-Round-1-S-box difference equals $2\lambda\hat{\delta}_{1,i}$ and on $Z_0$ it equals $0$, so the pre-Round-1 difference is exactly $2\lambda\hat{\delta}_1 = M(2\lambda\hat{\delta}_{\mathrm{pre}})$, guaranteeing $x[:8] = y[:8]$ identically.
-
-\emph{Step 3 (Zero lane-0 difference and $8 \times 8$ Krylov inversion).}
-Because $(M^{k+1} \hat{\gamma})_0 = 0$ for all $k = 0, \dots, 7$, an immediate induction across the $R_P \le 8$ partial rounds shows that the lane-0 difference entering partial round $k$ ($0 \le k < R_P$) is identically zero: for $k = 0$, $\Delta^{(2)}_0 = \Lambda \tau (M \hat{\gamma})_0 = 0$; if lane-0 differences vanish for all $j < k$, then the partial S-boxes contribute zero difference, so $\Delta^{(2+k)} = \Lambda \tau M^{k+1} \hat{\gamma}$ still has lane-0 entry $0$.
-
-Consequently, the partial-round S-box on lane~0 acts identically on both trajectories $x$ and $y$: if $u_k := (V^{(k)})_0$ denotes the pre-S-box lane-0 midpoint entering partial round $k$ (for $k = 0, \dots, 7$, treating $k \ge R_P$ as linear observation coordinates of the post-partial-round state with no S-box), then the post-S-box jump in lane~0 equals $(u_k^3 - u_k) e_0$ with zero differential cross-term. Unrolling $M$ gives, for every $0 \le k \le 7$,
-\[
-V^{(k)} = M^{k+1} S_{\mathrm{mid}}^{(R2)} + \mathrm{const}_k + \sum_{j=0}^{\min(k, R_P) - 1} (u_j^3 - u_j) M^{k-j} e_0,
-\]
-where $\mathrm{const}_k = \sum_{j=0}^{\min(k, R_P) - 1} M^{k-j} c^{(2+j)} + \mathbf{1}_{k \le R_P - 1} c^{(2+k)}$ collects all round-constant offsets (with no S-box constant added on linear observation coordinates $k \ge R_P$ past partial round $R_P - 1$). Taking the lane-0 entry $e_0^T V^{(k)} = u_k$ yields the exact $8 \times 8$ linear system
-\[
-L \begin{pmatrix} w \\ \Lambda \end{pmatrix} = b(u), \qquad
-b_k(u) := u_k - (\mathrm{const}_k)_0 - \sum_{j=0}^{\min(k, R_P) - 1} (M^{k-j})_{0,0}\,(u_j^3 - u_j),
-\]
-where column $c \in \{0, \dots, 6\}$ of $L$ is $\bigl((M^{k+1})_{0, Z_0[c]}\bigr)_{k=0}^7$ and column $7$ is $\bigl((M^{k+1} \mathrm{mid}_A)_0\bigr)_{k=0}^7$ with $\mathrm{mid}_{A,i} := \mu_{A,i}^3 + 3 \mu_{A,i} \hat{\delta}_{1,i}^2$ ($i \in A$, $0$ on $Z_0$). Because $L$ is invertible, $(w, \Lambda) = L^{-1} b(u)$ expresses all 8 midpoint parameters strictly as separable cubic polynomials in $u_0, \dots, u_7$, eliminating all $R_P \le 8$ partial rounds with zero auxiliary variables.
-
-\emph{Step 4 (Final full rounds, $2\Lambda$ cancellation, weights, and degree gap).}
-Set $A_{\mathrm{pre}} := V^{(R_P)} + c^{(2+R_P)}$ and $D_{\mathrm{unit}} := \tau M^{R_P + 1} \hat{\gamma} \in \Fp^{16}$, so the state entering the final full rounds is $A_{\mathrm{pre}} \pm \Lambda D_{\mathrm{unit}}$. Denote $v_j := (D_{\mathrm{unit}})_j$ (nonzero constants).
-\begin{itemize}
-\item For $r_{f1} = 1$ (split $(2, R_P, 1)$), the output half-difference on lane $i \in \{0, \dots, 7\}$ equals $\sum_{j=0}^{15} M_{i,j} \Lambda v_j (3 A_{\mathrm{pre}, j}^2 + \Lambda^2 v_j^2)$. Because $x[:8] = y[:8]$, feed-forward differences vanish identically on lanes $0, \dots, 7$; canceling the common nonzero factor $\Lambda$ yields the 8 collision equations
-\[
-\tilde{f}_i(u) := \sum_{j=0}^{15} M_{i,j}\, v_j \bigl(3 A_{\mathrm{pre}, j}(u)^2 + \Lambda(u)^2 v_j^2\bigr) = 0 \qquad (0 \le i < 8).
-\]
-\item For $r_{f1} = 2$ (split $(4, R_P)$), setting $A'_j := A_{\mathrm{pre}, j}(A_{\mathrm{pre}, j}^2 + 3 \Lambda^2 v_j^2)$, $\tilde{D}'_j := v_j (3 A_{\mathrm{pre}, j}^2 + \Lambda^2 v_j^2)$, $B := M A' + c^{(3+R_P)}$, $\tilde{E} := M \tilde{D}'$, and $E := \Lambda \tilde{E}$, canceling the common nonzero factor $\Lambda$ after the second final full round yields
-\[
-\tilde{f}_i(u) := \sum_{j=0}^{15} M_{i,j}\, \tilde{E}_j(u) \bigl(3 B_j(u)^2 + E_j(u)^2\bigr) = 0 \qquad (0 \le i < 8).
-\]
-\end{itemize}
-Now assign weight $w_j = 1$ to $u_0, \dots, u_{R_P - 1}$ (which enter $b(u)$ cubically, ordinary degree~3) and weight $w_m = 3$ to $u_{R_P}, \dots, u_7$ (which enter $b(u)$ linearly, ordinary degree~1). Then every term of $b(u)$, and hence every term of $A_{\mathrm{pre}}(u)$ and $\Lambda(u)$, has weighted degree strictly in $\{3, 1, 0\}$: specifically, the degree-2 component vanishes identically ($A_{(2)} \equiv 0$, $\Lambda_{(2)} \equiv 0$). (In the boundary case $R_P = 8$, $u_7$ enters $b_7(u)$ and $\Lambda(u)$ linearly at weighted degree~1, but enters $A_{\mathrm{pre}} = V^{(8)} + c^{(10)}$ cubically via $(u_7^3 - u_7) M e_0$, keeping $\deg_{u_7}(A_{\mathrm{pre}}) = 3$ and hence $\deg_{u_7}(\tilde{f}_i) = 3 d_z$.)
-
-Therefore $\deg_w(\tilde{f}_i) = 2 \cdot 3 = 6$ for $r_{f1} = 1$ ($d_z = 2$) and $\deg_w(\tilde{f}_i) = 6 + 2 \cdot 9 = 24$ for $r_{f1} = 2$ ($d_z = 8$). Moreover, every monomial in $\tilde{f}_i$ is a product of $k$ entries drawn from $A_{\mathrm{pre}}$ and $\Lambda$ (with $k = 2$ for $r_{f1} = 1$, and $k = 2 + 2 \cdot 3 = 8$ for $r_{f1} = 2$). Dropping any degree-3 factor down to degree~$\le 1$ lowers total weighted degree by at least $2$, so the weighted-degree-$(3k - 1)$ homogeneous part vanishes identically: $\tilde{f}_{(5)} \equiv 0$ and $\tilde{f}_{(23)} \equiv 0$.
-\end{proof}
-
-Verification in \texttt{r02/results/krylov\_icml\_metrics.json}~\cite{bundleddata} confirms $\rk(L) = 8$, all $\binom{8}{2} = 28$ mixed second differences equal to zero (separability of $b(u)$), exact $\deg_{u_0}/\deg_{u_7}$ profiles, and bit-exact agreement between $\tilde{f}(u)$ and the full \texttt{Poseidon31} permutation across all 12 configurations $(2,6,1) \dots (2,8,1)$ and $(4,6) \dots (4,8)$ on both Cauchy ($\tau = 512$) and Plonky3 ($\tau = 481$) MDS layers.
-
-\subsection{Pure-Cube Leading Forms, Koszul Syzygies, and F5 Degree Cap}
-\label{sec:thm1a-koszul}
-
-Define the injective $\Fp$-algebra homomorphism
-\[
-\phi : \Fp[z_0, \dots, z_7] \hookrightarrow \Fp[u_0, \dots, u_7], \qquad
-\phi(z_j) = u_j^3 \;\; (0 \le j < R_P), \quad
-\phi(z_m) = u_m \;\; (R_P \le m \le 7).
-\]
-Under the weight vector $w = (1^{R_P}, 3^{8-R_P})$, each image $\phi(z_i)$ is weighted-homogeneous of degree~3. Inspecting the degree-3 homogeneous component of $b(u)$ gives $b_{(3),0}(u) = 0$ and
-\[
-b_{(3),k}(u) = \begin{cases}
--\sum_{j=0}^{k-1} (M^{k-j})_{0,0}\, u_j^3 & 0 \le k < R_P, \\
-u_k - \sum_{j=0}^{R_P-1} (M^{k-j})_{0,0}\, u_j^3 & R_P \le k \le 7,
-\end{cases}
-\]
-which equals $\phi(\tilde{b}_k(z))$ for a linear map $\tilde{b}(z)$ in $z = (z_0, \dots, z_7)$. Since $A_{(3)}(u)$ and $\Lambda_{(3)}(u)$ are linear combinations of $b_{(3)}(u)$ (plus $u_{R_P-1}^3 M e_0$ when $R_P = 8$), the top weighted-homogeneous forms of Theorem~\ref{thm:krylov} factor strictly as
-\[
-\tilde{f}_i^{\mathrm{top}}(u) = \phi(F_i) \qquad (0 \le i < 8),
-\]
-where $F_0, \dots, F_7 \in \Fp[z_0, \dots, z_7]$ are ordinary homogeneous polynomials of degree $d_z = 2$ (for $r_{f1} = 1$) or $d_z = 8$ (for $r_{f1} = 2$). Note that $\tilde{b}(z)$ has rank~7 and a 1-dimensional kernel spanned by $z^*$ with $z^*_{R_P-1} = 1$, $z^*_j = 0$ for $j < R_P - 1$, and $z^*_k = (M^{k-(R_P-1)})_{0,0}$ for $k \ge R_P$ (giving $\Lambda_{(3)}(z^*) = 0$ and $A_{(3)}(z^*) = M e_0$), which yields a natural diagnostic point for non-vanishing tests in Section~\ref{sec:probes}.
-
-\begin{theorem}[Pure-Cube Leading-Term Preservation and F5 Solving-Degree Cap]
-\label{thm:purecube}
-Let $I = \langle \tilde{f}_0, \dots, \tilde{f}_7 \rangle \subset \Fp[u_0, \dots, u_7]$ and $I^{\mathrm{top}} = \langle \tilde{f}_0^{\mathrm{top}}, \dots, \tilde{f}_7^{\mathrm{top}} \rangle$, weighted by $w = (1^{R_P}, 3^{8-R_P})$. Whenever $(F_0, \dots, F_7)$ forms a homogeneous regular sequence in $\Fp[z_0, \dots, z_7]$ (over $\overline{\mathbb{F}}_p$):
+\begin{theorem}[Zero-Auxiliary Krylov Elimination and Degree Gap]
+\label{thm:krylov}
+Let Poseidon-31 run with split $(r_{f0} = 2, R_P, r_{f1})$ where $1 \le R_P \le 8$ and $r_{f1} \in \{1, 2\}$ over a fixed MDS matrix $M$ of branch number $17$. Under the setup above with invertible $L$:
 \begin{enumerate}
-\item \textbf{Zero-dimensionality and exact degree:} $(\tilde{f}_0^{\mathrm{top}}, \dots, \tilde{f}_7^{\mathrm{top}})$ is a weighted-homogeneous regular sequence in $\Fp[u]$ with empty locus at infinity, zero positive-dimensional components in $\mathbb{A}^8$, exact affine quotient dimension
-\[
-D_I = \dim_{\Fp}\bigl(\Fp[u] / I\bigr) = d_z^8 \cdot 3^{R_P},
-\]
-and zero degree falls induced by the $\tilde{f}_{(5)} \equiv 0$ or $\tilde{f}_{(23)} \equiv 0$ gaps.
-\item \textbf{Koszul-syzygy leading-term invariance:} Equip $\Fp[z]$ with \texttt{grevlex} and $\Fp[u]$ with weighted graded reverse lexicographic order \texttt{wgrevlex} (weight $w$). Letting $G_z$ be the reduced \texttt{grevlex} Gr\"obner basis of $\langle F \rangle$, we have
-\[
-\LT_{\mathrm{wgrevlex}}(I) = \LT_{\mathrm{wgrevlex}}(I^{\mathrm{top}}) = \bigl\langle \phi\bigl(\LT_{\mathrm{grevlex}}(\langle F \rangle)\bigr) \bigr\rangle,
-\]
-and the reduced \texttt{wgrevlex} Gr\"obner basis of $I^{\mathrm{top}}$ equals $\phi(G_z)$.
-\item \textbf{F5 vs.\ plain F4 solving-degree cap:} Every signature-filtered active F5~\cite{faugere2002} reduction and every element of the reduced \texttt{wgrevlex} Gr\"obner basis of $I$ is bounded in weighted degree by
-\[
-d_{\mathrm{sol}}^w \le 3\, D_{\mathrm{reg}}(F) = 3\bigl(8(d_z - 1) + 1\bigr) = 24 d_z - 21,
-\]
-which is strictly smaller than the unsharpened weighted Macaulay bound
-\[
-D_{\mathrm{reg}}^w = 8(3 d_z - 1) - \bigl(R_P \cdot 0 + (8 - R_P) \cdot 2\bigr) + 1 = 24 d_z - 23 + 2 R_P
-\]
-for every $R_P \ge 2$ (e.g., $27 < 41$ for $(2, 8, 1)$ and $171 < 185$ for $(4, 8)$).
+\item Introducing the $8$ lane-0 partial-round midpoint variables $u_0, \dots, u_7$ eliminates all $R_P \le 8$ partial rounds with zero auxiliary variables ($N : 16 \to 8$), reducing $H_8(x) = H_8(y)$ (after factoring out the codimension-1 spurious hypersurface $\Lambda(u) = 0$ corresponding to trivial pairs $x = y$) to an $8 \times 8$ system $\tilde{f}_0(u) = \dots = \tilde{f}_7(u) = 0$.
+\item Assigning weights $w_j = 1$ for $0 \le j < R_P$ and $w_m = 3$ for $R_P \le m \le 7$, every $\tilde{f}_i$ has exact weighted degree $3 d_z$, where $d_z = 2$ for $r_{f1} = 1$ ($\deg_w = 6$) and $d_z = 8$ for $r_{f1} = 2$ ($\deg_w = 24$), with $\deg_{u_0} = 3 d_z$, $\deg_{u_7} = d_z$ for $R_P \le 7$, and $\deg_{u_7} = 3 d_z$ for $R_P = 8$.
+\item The weighted-degree-$(3 d_z - 1)$ component vanishes identically: $\tilde{f}_{(5)} \equiv 0$ for $r_{f1} = 1$ and $\tilde{f}_{(23)} \equiv 0$ for $r_{f1} = 2$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-\emph{Part~(1).}
-The ring $\Fp[u]$ is a free $\Fp[z]$-module of rank $3^{R_P}$ via $\phi$, with explicit basis $\{\prod_{j=0}^{R_P-1} u_j^{r_j} : 0 \le r_j \le 2\}$. Hence $\phi$ is faithfully flat, so it preserves exactness of the Koszul complex on $(F_0, \dots, F_7)$: $(F_0, \dots, F_7)$ is a regular sequence in $\Fp[z]$ if and only if $(\tilde{f}_0^{\mathrm{top}}, \dots, \tilde{f}_7^{\mathrm{top}})$ is a regular sequence in $\Fp[u]$. Regularity of the top weighted-homogeneous forms implies that the homogenized system has no common zero on the weighted projective hyperplane at infinity, hence $I$ is zero-dimensional with Hilbert series
+Track midpoint $s_{\mathrm{mid}} = (s_x + s_y)/2$ and half-difference $\Delta = (s_x - s_y)/2$. For $S(a) = a^3$,
 \[
-\mathrm{HS}_{\Fp[u]/I^{\mathrm{top}}}(t) = \frac{(1 - t^{3 d_z})^8}{(1 - t)^{R_P} (1 - t^3)^{8 - R_P}} = \left(\frac{1 - t^{3 d_z}}{1 - t^3}\right)^8 (1 + t + t^2)^{R_P}.
+\frac{(m + d)^3 + (m - d)^3}{2} = m(m^2 + 3 d^2), \qquad
+\frac{(m + d)^3 - (m - d)^3}{2} = d(3 m^2 + d^2).
 \]
-Evaluating at $t = 1$ yields $D_I = d_z^8 \cdot 3^{R_P}$. Since $\mathrm{HS}$ also gives the exact degree of the last nonzero coefficient as $8(3 d_z - 3) + 2 R_P = 24 d_z - 24 + 2 R_P$, the unsharpened weighted Macaulay regularity bound is $D_{\mathrm{reg}}^w = 24 d_z - 23 + 2 R_P$.
+Since $x[:8] = y[:8]$, setting the pre-Round-1-S-box difference to $\Delta^{(1)} = \lambda \hat{\delta}_1$ ($\lambda \in \Fp^\times$, $\Lambda := \lambda^3$) annihilates $\Delta_{\mathrm{post}}^{(1)}$ on $Z_0$. On $A$, setting pre-Round-1 midpoint $m_i = \lambda \mu_{A,i}$ and difference $d_i = \lambda \hat{\delta}_{1,i}$ yields $\Delta_{\mathrm{post},i}^{(1)} = \Lambda \tau \hat{\gamma}_i$ and post-Round-1 midpoint $S_{\mathrm{mid},i}^{(R2)} = \Lambda\,\mathrm{mid}_{A,i}$, while leaving $7$ free linear post-Round-1 midpoints $w_0, \dots, w_6$ on $Z_0$. Both $S_{\mathrm{mid}}^{(R2)}$ and $\Delta_{\mathrm{post}}^{(1)}$ are linear in $(w, \Lambda) \in \Fp^8$, and every choice with $\Lambda \neq 0$ pulls back uniquely through the bijective full rounds to a pair $(x, y)$ with $x[:8] = y[:8]$.
 
-\emph{Part~(2).}
-First observe that $\phi$ is strictly order-preserving from \texttt{grevlex} to \texttt{wgrevlex}: for any monomials $z^\alpha, z^\beta \in \Fp[z]$, $\deg_w(\phi(z^\alpha)) = 3 |\alpha|$, and when $|\alpha| = |\beta|$, comparing exponent tuples from right to left multiplies entries $0 \le j < R_P$ by $3 > 0$ while keeping entries $m \ge R_P$ multiplied by $1 > 0$, preserving the first nonzero sign identically. Moreover, $\phi$ commutes with $\lcm$ and monomial division: $\lcm(\phi(z^\alpha), \phi(z^\beta)) = \phi(\lcm(z^\alpha, z^\beta))$. Therefore Buchberger's algorithm~\cite{faugere1999} on $\phi(F_0), \dots, \phi(F_7)$ commutes step-by-step with $\phi$: every S-polynomial is $\phi(S(g_a, g_b))$, every reduction stays inside the image $\phi(\Fp[z])$, and the reduced \texttt{wgrevlex} Gr\"obner basis of $I^{\mathrm{top}}$ is exactly $\phi(G_z)$, giving $\LT_{\mathrm{wgrevlex}}(I^{\mathrm{top}}) = \langle \phi(\LT_{\mathrm{grevlex}}(\langle F \rangle)) \rangle$.
+Because $(M^{k+1} \hat{\gamma})_0 = 0$ for $0 \le k \le 7$, induction shows that the lane-0 difference entering every partial round $0 \le k < R_P$ vanishes identically. Writing $u_k = (V^{(k)})_0$ for the pre-S-box lane-0 midpoint entering round $2 + k$ (for $k \ge R_P$, linear observation coordinates past the partial rounds without S-boxes), each partial S-box adds $(u_k^3 - u_k) e_0$ to the midpoint alone:
+\begin{equation}
+\label{eq:Vk}
+V^{(k)} = M^{k+1} S_{\mathrm{mid}}^{(R2)} + \mathrm{const}_k + \sum_{j=0}^{\min(k, R_P) - 1} (u_j^3 - u_j) M^{k-j} e_0,
+\end{equation}
+where $\mathrm{const}_k = \sum_{j=0}^{\min(k, R_P) - 1} M^{k-j} c^{(2+j)} + \mathbf{1}_{k \le R_P - 1} c^{(2+k)}$. Reading lane~$0$ gives $L (w, \Lambda)^T = b(u)$, where
+\[
+b_k(u) := u_k - (\mathrm{const}_k)_0 - \sum_{j=0}^{\min(k, R_P) - 1} (M^{k-j})_{0,0} (u_j^3 - u_j).
+\]
+Inverting $L$ expresses $(w, \Lambda) = L^{-1} b(u)$ strictly as separable cubics in $u_0, \dots, u_7$.
 
-Now consider the affine ideal $I = \langle \tilde{f}_0, \dots, \tilde{f}_7 \rangle$. Take any nonzero $h \in I$ and write $h = \sum_{i=0}^7 q_i \tilde{f}_i$ minimizing $D := \max_i (\deg_w(q_i) + 3 d_z)$. If $\deg_w(h) < D$, then the weighted-degree-$D$ leading terms satisfy $\sum_{i=0}^7 (q_i)_{(D - 3 d_z)} \tilde{f}_i^{\mathrm{top}} = 0$, forming a syzygy of $(\tilde{f}_0^{\mathrm{top}}, \dots, \tilde{f}_7^{\mathrm{top}})$. By regularity from Part~(1), the syzygy module $\Syz(\tilde{f}^{\mathrm{top}})$ is generated strictly by the trivial Koszul syzygies $\tilde{f}_j^{\mathrm{top}} e_i - \tilde{f}_i^{\mathrm{top}} e_j$. Writing the degree-$(D - 3 d_z)$ tuple as $\sum_{i < j} r_{i,j}(\tilde{f}_j^{\mathrm{top}} e_i - \tilde{f}_i^{\mathrm{top}} e_j)$ with $\deg_w(r_{i,j}) = D - 6 d_z$ and subtracting $\sum_{i < j} r_{i,j}(\tilde{f}_j e_i - \tilde{f}_i e_j) = 0$ from the affine representation strictly decreases $D$ without changing $h$. Repeating until $D = \deg_w(h)$ yields $h^{\mathrm{top}} = \sum_i (q_i)_{(D - 3 d_z)} \tilde{f}_i^{\mathrm{top}} \in I^{\mathrm{top}}$, proving $\mathrm{in}_w(I) = I^{\mathrm{top}}$ and therefore $\LT_{\mathrm{wgrevlex}}(I) = \LT_{\mathrm{wgrevlex}}(I^{\mathrm{top}}) = \langle \phi(\LT_{\mathrm{grevlex}}(\langle F \rangle)) \rangle$. Note that lower-degree terms (including the $\tilde{f}_{(5)} \equiv 0$ and $\tilde{f}_{(23)} \equiv 0$ gaps) cannot trigger any degree fall or introduce new leading monomials outside $\phi(\Fp[z])$.
-
-\emph{Part~(3).}
-Because $(F_0, \dots, F_7)$ is regular in $\Fp[z]$ of uniform degree $d_z$, every polynomial in the reduced \texttt{grevlex} basis $G_z$ and every nontrivial F5 step computing $G_z$ has degree at most $D_{\mathrm{reg}}(F) = 8(d_z - 1) + 1$ (the first vanishing index of $\mathrm{HS}_{\Fp[z]/\langle F \rangle}(t) = (1 + t + \dots + t^{d_z - 1})^8$ is $8(d_z - 1) + 1$). Under the weighted-degree-3 embedding $\phi$, every generator in $\phi(G_z)$ has weighted degree at most $3 D_{\mathrm{reg}}(F) = 24 d_z - 21$. In signature-based F5~\cite{faugere2002}, Koszul syzygies discard all trivial leading-term cancellations; hence, given $\mathrm{in}_w(I) = I^{\mathrm{top}}$, no nonzero reduction to zero occurs at any signature above $3 D_{\mathrm{reg}}(F)$ (and no new leading monomial is produced above degree $3 D_{\mathrm{reg}}(F)$). Consequently, every active matrix step and reduced Gr\"obner basis generator is capped at $d_{\mathrm{sol}}^w \le 24 d_z - 21$. In contrast, plain Buchberger or F4 without Koszul filtering executes redundant verification S-polynomials up to degree $d_{\mathrm{sol}}^w + 3$ (which reduce identically to zero), while non-cube normal-form remainders in $\Fp[u]/I$ span up to degree $D_{\mathrm{reg}}^w - 1 = 24 d_z - 24 + 2 R_P$. Comparing $24 d_z - 21 < 24 d_z - 23 + 2 R_P$ simplifies to $R_P > 1$, holding strictly for all $R_P \ge 2$.
+Let $A_{\mathrm{pre}} := V^{(R_P)} + c^{(2+R_P)}$ and $D_{\mathrm{unit}} := \tau M^{R_P+1} \hat{\gamma} \neq 0$, writing $v_j := (D_{\mathrm{unit}})_j$ (note that $v_0 = 0$ for $1 \le R_P \le 7$ by orthogonality of $\hat{\gamma}$, while all $16$ entries are nonzero at $R_P = 8$). The state entering the final full rounds is $A_{\mathrm{pre}} \pm \Lambda D_{\mathrm{unit}}$. Dividing out the common factor $\Lambda$ from the first $8$ output half-difference coordinates (whose feed-forward cancels identically) yields:
+\begin{itemize}
+\item For $r_{f1} = 1$: $\tilde{f}_i(u) = \sum_{j=0}^{15} M_{i,j} v_j (3 A_{\mathrm{pre},j}^2 + \Lambda^2 v_j^2) = 0$ ($0 \le i < 8$).
+\item For $r_{f1} = 2$: putting $A'_j = A_{\mathrm{pre},j}(A_{\mathrm{pre},j}^2 + 3 \Lambda^2 v_j^2)$, $\tilde{D}'_j = v_j(3 A_{\mathrm{pre},j}^2 + \Lambda^2 v_j^2)$, $B = M A' + c^{(3+R_P)}$, and $\tilde{E} = M \tilde{D}'$, we obtain $\tilde{f}_i(u) = \sum_{j=0}^{15} M_{i,j} \tilde{E}_j (3 B_j^2 + \Lambda^2 \tilde{E}_j^2) = 0$ ($0 \le i < 8$).
+\end{itemize}
+(After dividing out $\Lambda$, any remaining common zero with $\Lambda(u) = 0$ satisfies nine equations in eight variables, which is generically empty.) Under weights $w = (1^{R_P}, 3^{8-R_P})$, every term of $b(u)$, $A_{\mathrm{pre}}(u)$, and $\Lambda(u)$ has weighted degree in $\{3, 1, 0\}$ (so the degree-$2$ parts vanish identically; at $R_P = 8$, $u_7$ enters $b_7$ linearly but enters $A_{\mathrm{pre}}$ cubically via $(u_7^3 - u_7) M e_0$, keeping $\deg_{u_7}(\tilde{f}_i) = 3 d_z$). Each monomial of $\tilde{f}_i$ is a product of $d_z$ factors ($2$ for $r_{f1} = 1$, $8$ for $r_{f1} = 2$) drawn from $A_{\mathrm{pre}}$ and $\Lambda$. Dropping any degree-$3$ factor lowers weighted degree by at least~$2$, so $\tilde{f}_{(3 d_z - 1)} \equiv 0$.
 \end{proof}
 
-\begin{remark}[Empirical Regularity Scope at $d_z = 8$]
-For $(2, R_P, 1)$ ($d_z = 2$), Section~\ref{sec:probes} verifies exact regular Hilbert functions directly up to $n = 5$. For full-scale $(4, 8)$ ($d_z = 8$), we directly prove $V_{\mathbb{P}^1}(F) = \emptyset$ and $V_{\mathbb{P}^2}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ on generic slices through $z^* = \ker(b_{(3)})$ alongside $F(z^*) \neq 0$, $8/8$ Jacobian rank, and the exact \texttt{deg-23} gap. Because full 8-variable regularity of $F$ at $d_z = 8$ over $\overline{\mathbb{F}}_p$ remains an empirically corroborated regularity assumption, Table~\ref{tab:f4-fglm} and Section~\ref{sec:lift} pair conservative $D_{\mathrm{reg}}^w$ figures alongside $d_{\mathrm{sol}}^w$ throughout.
-\end{remark}
+Bit-exact equivalence between $\tilde{f}(u)$ and the full permutation, full rank $\rk(L) = 8$, separability of $b(u)$, and the exact degree profiles are verified across all $12$ configurations $(2, 6..8, 1)$ and $(4, 6..8)$ on both Cauchy and Plonky3 MDS layers~\cite{repo}.
 
-\subsection{The \texorpdfstring{$1/p$}{1/p} Lift to 279-Bit Output (\texorpdfstring{$\ell = 9$}{l = 9}) and F4/FGLM Complexity Table}
+\subsection{Pure-Cube Leading Forms and Weighted Macaulay / F5 Bound}
+\label{sec:thm1a-koszul}
+
+Define the injective homomorphism $\phi : \Fp[z_0, \dots, z_7] \hookrightarrow \Fp[u_0, \dots, u_7]$ by $\phi(z_j) = u_j^3$ ($0 \le j < R_P$) and $\phi(z_m) = u_m$ ($R_P \le m \le 7$). Each $\phi(z_i)$ is weighted-homogeneous of degree~$3$ under $w = (1^{R_P}, 3^{8-R_P})$. The degree-$3$ homogeneous part of $b(u)$ equals $\phi(\tilde{b}(z))$ for a linear map $\tilde{b}$ with $\tilde{b}_0(z) = 0$ and
+\[
+\tilde{b}_k(z) = \begin{cases}
+-\sum_{j=0}^{k-1} (M^{k-j})_{0,0} z_j & 0 \le k < R_P, \\
+z_k - \sum_{j=0}^{R_P-1} (M^{k-j})_{0,0} z_j & R_P \le k \le 7.
+\end{cases}
+\]
+By~\eqref{eq:Vk}, for all $1 \le R_P \le 8$, the degree-$3$ homogeneous parts are $\Lambda_{(3)}(u) = \phi(\tilde{\Lambda}(z))$ and
+\[
+A_{(3)}(u) = M^{R_P+1} S_{\mathrm{mid},(3)}^{(R2)}(u) + \sum_{j=0}^{R_P-1} u_j^3 M^{R_P-j} e_0,
+\]
+both strictly linear in $\phi(z_0), \dots, \phi(z_7)$. Hence the top weighted-homogeneous forms factor as $\tilde{f}_i^{\mathrm{top}}(u) = \phi(F_i)$ for homogeneous degree-$d_z$ polynomials $F_0, \dots, F_7 \in \Fp[z]$. Note that $\ker(\tilde{b})$ is $1$-dimensional, spanned by $z^*$ with $z^*_{R_P-1} = 1$, $z^*_j = 0$ for $j < R_P - 1$, and $z^*_k = (M^{k-(R_P-1)})_{0,0}$ for $k \ge R_P$ (giving $\Lambda_{(3)}(z^*) = 0$ and $A_{(3)}(z^*) = M e_0$, a convenient diagnostic point for Section~\ref{sec:probes}).
+
+\begin{theorem}[Pure-Cube Leading Terms and Weighted Macaulay / F5 Cap]
+\label{thm:purecube}
+Let $I = \langle \tilde{f}_0, \dots, \tilde{f}_7 \rangle$ and $I^{\mathrm{top}} = \langle \tilde{f}_0^{\mathrm{top}}, \dots, \tilde{f}_7^{\mathrm{top}} \rangle$ in $\Fp[u]$ weighted by $w = (1^{R_P}, 3^{8-R_P})$. Whenever $(F_0, \dots, F_7)$ is a homogeneous regular sequence in $\Fp[z]$ over $\overline{\mathbb{F}}_p$:
+\begin{enumerate}
+\item Equipping $\Fp[z]$ with \texttt{grevlex} and $\Fp[u]$ with weighted \texttt{grevlex} (\texttt{wgrevlex}, weight $w$), let $G_z$ be the reduced \texttt{grevlex} Gr\"obner basis of $\langle F \rangle$. Then $\mathrm{in}_w(I) = I^{\mathrm{top}}$, the reduced \texttt{wgrevlex} basis of $I^{\mathrm{top}}$ is $\phi(G_z)$, and
+\[
+\LT_{\mathrm{wgrevlex}}(I) = \LT_{\mathrm{wgrevlex}}(I^{\mathrm{top}}) = \bigl\langle \phi\bigl(\LT_{\mathrm{grevlex}}(\langle F \rangle)\bigr) \bigr\rangle.
+\]
+\item The ideal $I$ is zero-dimensional of exact affine quotient dimension $D_I = d_z^8 \cdot 3^{R_P}$, with zero degree falls induced by the $\tilde{f}_{(3d_z-1)} \equiv 0$ gaps.
+\item Every element $g$ of the reduced \texttt{wgrevlex} basis $G_{\mathrm{red}}(I)$ has weighted degree $\le 3 D_{\mathrm{reg}}(F) = 24 d_z - 21$ and admits a polynomial representation $g = \sum_{i=0}^7 q_i \tilde{f}_i$ with $\max_i(\deg_w(q_i) + 3 d_z) = \deg_w(g) \le 3 D_{\mathrm{reg}}(F)$. Consequently, $G_{\mathrm{red}}(I)$ lies unconditionally inside the row space of the degree-$\le 3 D_{\mathrm{reg}}(F)$ weighted Macaulay (Matrix-F5) matrix (which retains all $M_w(3 D_{\mathrm{reg}}(F))$ monomial columns), strictly below the unsharpened weighted Macaulay bound $D_{\mathrm{reg}}^w = 24 d_z - 23 + 2 R_P$ for every $R_P \ge 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $\Fp[u]$ is a free $\Fp[z]$-module of rank $3^{R_P}$ via $\phi$ (basis $\{\prod_{j=0}^{R_P-1} u_j^{r_j} : 0 \le r_j \le 2\}$), $\phi$ is faithfully flat and preserves exactness of the Koszul complex on $(F_0, \dots, F_7)$, so $(\tilde{f}_0^{\mathrm{top}}, \dots, \tilde{f}_7^{\mathrm{top}})$ is a weighted-homogeneous regular sequence in $\Fp[u]$.
+
+\emph{Part~(1).} Take any nonzero $h \in I$ and write $h = \sum_{i=0}^7 q_i \tilde{f}_i$ minimizing $D := \max_i(\deg_w(q_i) + 3 d_z)$. If $\deg_w(h) < D$, the degree-$D$ parts form a syzygy $\sum_i (q_i)_{(D - 3 d_z)} \tilde{f}_i^{\mathrm{top}} = 0$. By regularity, $\Syz(\tilde{f}^{\mathrm{top}})$ is generated strictly by the Koszul syzygies $\tilde{f}_j^{\mathrm{top}} e_i - \tilde{f}_i^{\mathrm{top}} e_j$. Subtracting the corresponding affine identities $\sum_{i < j} r_{i,j}(\tilde{f}_j e_i - \tilde{f}_i e_j) = 0$ (with $\deg_w(r_{i,j}) = D - 6 d_z$) strictly lowers $D$ without changing $h$. Iterating until $D = \deg_w(h)$ yields both $\mathrm{in}_w(I) = I^{\mathrm{top}}$ and a bounded-degree affine representation $\max_i(\deg_w(q_i) + 3 d_z) = \deg_w(h)$. Next, $\phi$ preserves order from \texttt{grevlex} to \texttt{wgrevlex} (multiplying exponents $j < R_P$ by $3 > 0$ preserves the first nonzero right-to-left sign on equal weighted degree) and commutes with $\lcm$ and division. Thus Buchberger's algorithm~\cite{buchberger1965} on $\phi(F_0), \dots, \phi(F_7)$ commutes identically with $\phi$, yielding reduced basis $\phi(G_z)$ for $I^{\mathrm{top}}$ and hence $\LT_{\mathrm{wgrevlex}}(I) = \LT_{\mathrm{wgrevlex}}(I^{\mathrm{top}}) = \langle \phi(\LT_{\mathrm{grevlex}}(\langle F \rangle)) \rangle$.
+
+\emph{Part~(2).} By Part~(1), $\dim_{\Fp}(\Fp[u]/I) = \dim_{\Fp}(\Fp[u]/I^{\mathrm{top}})$. The Hilbert series of $\Fp[u]/I^{\mathrm{top}}$ is
+\[
+\mathrm{HS}(t) = \frac{(1 - t^{3 d_z})^8}{(1 - t)^{R_P}(1 - t^3)^{8 - R_P}} = \left(\frac{1 - t^{3 d_z}}{1 - t^3}\right)^8 (1 + t + t^2)^{R_P},
+\]
+so evaluating at $t = 1$ gives $D_I = d_z^8 \cdot 3^{R_P}$, and the last nonzero coefficient lies in degree $24 d_z - 24 + 2 R_P$, giving $D_{\mathrm{reg}}^w = 24 d_z - 23 + 2 R_P$.
+
+\emph{Part~(3).} Since $(F_0, \dots, F_7)$ is regular of degree $d_z$, every element of $G_z$ has degree $\le D_{\mathrm{reg}}(F) = 8(d_z - 1) + 1$, so every leading monomial of $G_{\mathrm{red}}(I)$ lies in degree $\le 3 D_{\mathrm{reg}}(F) = 24 d_z - 21$. Applying the Koszul descent from Part~(1) to each $g \in G_{\mathrm{red}}(I)$ yields $g = \sum_i q_i \tilde{f}_i$ with $\max_i(\deg_w(q_i) + 3 d_z) = \deg_w(g) \le 3 D_{\mathrm{reg}}(F)$. Equivalently, homogenizing $I$ with a weight-$1$ variable $h$ ordered last gives a regular sequence $(\tilde{f}_0^h, \dots, \tilde{f}_7^h)$ with $\LT_{\mathrm{wgrevlex}}(I^h) = \LT_{\mathrm{wgrevlex}}(I^{\mathrm{top}})$, so degree-by-degree weighted Macaulay / Matrix-F5~\cite{faugere2002} at degree $d_{\mathrm{sol}}^w = 3 D_{\mathrm{reg}}(F)$ recovers $G_{\mathrm{red}}(I)$ completely without ascending to $D_{\mathrm{reg}}^w$. (Incremental F5 processing prefixes one polynomial at a time additionally assumes generic-position regularity of proper prefixes; plain Buchberger/F4 without Koszul filtering may execute redundant zero-reducing verification pairs above $d_{\mathrm{sol}}^w$, reaching $d_{\mathrm{sol}}^w + 3$ in our $N \in \{2, 3\}$, $d_z = 2$ probes.) Finally, $24 d_z - 21 < 24 d_z - 23 + 2 R_P$ holds for all $R_P \ge 2$.
+\end{proof}
+
+\subsection{Lifting to 279-Bit Output (\texorpdfstring{$\ell = 9$}{l = 9}) and Complexities}
 \label{sec:lift}
 
-Any root $u \in \Fp^8$ of $\tilde{f}_0 = \dots = \tilde{f}_7 = 0$ with $\Lambda(u) \neq 0$ produces a pair $x \neq y$ satisfying $x[:8] = y[:8]$ and $\pi(x)[:8] = \pi(y)[:8]$, hence $H_8(x) = H_8(y)$. Assuming pseudorandom behavior on the unforced 9th lane, $\pi(x)_8 - \pi(y)_8 = -(x_8 - y_8)$ holds with probability $1/p$ ($\log_2 p = 30.9887$ bits), requiring $\approx p$ independent outer solves to obtain a 279-bit ($\ell = 9$) collision.
-
-Because swapping $x \leftrightarrow y$ flips $\Lambda \leftrightarrow -\Lambda$, counting unordered colliding families over all 7-subsets $Z_0 \subset \{0, \dots, 15\}$ and admissible $\tau$ values yields $\binom{16}{7} \cdot p / 2 \approx 2^{43.47} \gg p$ candidate outer slices. To rule out basis-change duplication across subsets, \texttt{r02/results/krylov\_icml\_metrics.json}~\cite{bundleddata} tests the first 20 subsets $Z_0$ on $(2, 8, 1)$ and $(4, 8)$ for both Cauchy and Plonky3 MDS: all 20 satisfy $\rk(L) = 8$, coordinate-union rank $\ge 8$ against the default subset $Z_{0,0}$, and $20/20$ pairwise-independent $\hat{\delta}_1$ directions (pairwise rank~2).
+Any root $u \in \Fp^8$ with $\Lambda(u) \neq 0$ yields $H_8(x) = H_8(y)$, colliding on the $9$-th lane with probability $1/p$ ($\log_2 p = 30.9887$ bits). Because $\mu_{A,i}^2$ must be a nonzero quadratic residue simultaneously on all $|A| = 9$ lanes, roughly $p / 2^{|A|}$ values of $\tau \in \Fp^\times$ are admissible; pairing them with all $2^{|A|}$ independent square-root sign choices $(\pm \mu_{A,i})_{i \in A}$ modulo the single global swap $(\Lambda, \mu_A) \mapsto (-\Lambda, -\mu_A)$ ($x \leftrightarrow y$) yields $\binom{16}{7} \cdot (p / 2^{|A|}) \cdot 2^{|A|-1} = \binom{16}{7} p / 2 \approx 2^{43.47} \gg p$ distinct unordered outer slices. Testing the first $20$ subsets $Z_0$ on $(2, 8, 1)$ and $(4, 8)$ confirms $\rk(L) = 8$ and $20/20$ pairwise-independent $\hat{\delta}_1$ directions across both MDS layers~\cite{repo}.
 
 \begin{table}[t]
 \centering
-\caption{Weighted Macaulay counts, F4/F5 linear algebra, quotient dimension $D_I$, FGLM basis conversion ($c \in \{3, 2.81, 2.37\}$), and $\ell = 9$ ($\log_2 p = 30.9887$ lift) total complexities for Krylov--ICML ($N = 8$, Theorem~\ref{thm:krylov} and Theorem~\ref{thm:purecube}). Unsharpened $D_{\mathrm{reg}}^w$ $\ell=9$ bounds at $\omega = 2.37$ are $2^{99.12}$ for $(2,8,1)$, $2^{110.84}$ for $(4,1)$, $2^{126.47}$ for $(4,5)$, $2^{130.37}$ for $(4,6)$, $2^{134.28}$ for $(4,7)$, and $2^{138.18}$ for $(4,8)$.}
+\caption{Weighted Macaulay dimensions, F4/F5 linear algebra, FGLM conversion ($c \in \{3, 2.81, 2.37\}$), and $\ell = 9$ ($\log_2 p = 30.9887$ lift, dominant-stage $\max(\mathrm{F4}, \mathrm{FGLM}) + \log_2 p$) complexities for $N = 8$. Unsharpened $D_{\mathrm{reg}}^w$ $\ell = 9$ bounds at $\omega = 2.37$ are $2^{99.12}$ $(2,8,1)$, $2^{110.84}$ $(4,1)$, $2^{126.47}$ $(4,5)$, $2^{130.37}$ $(4,6)$, $2^{134.28}$ $(4,7)$, and $2^{138.18}$ $(4,8)$.}
 \label{tab:f4-fglm}
-\small
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lrrrrrrrr}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Target & $D_{\mathrm{reg}}^w$ & $d_{\mathrm{sol}}^w$ & $\log_2 M_{\mathrm{reg}}$ & $\log_2 M_{\mathrm{sol}}$ & $\mathrm{F4}_{\mathrm{sol}}(2.81/2.37)$ & $\log_2 D_I$ & $\mathrm{FGLM}(3/2.81/2.37)$ & $\ell=9$ ($2.81/2.37$) \\
+Target & $D_{\mathrm{reg}}^w$ & $d_{\mathrm{sol}}^w$ & $\log_2 M_{\mathrm{reg}}$ & $\log_2 M_{\mathrm{sol}}$ & $\mathrm{F4}_{\mathrm{sol}}$ (2.81/2.37) & $\log_2 D_I$ & FGLM (3/2.81/2.37) & $\ell=9$ (2.81/2.37) \\
 \midrule
-$(2,8,1)$ & 41 & 27 & 28.75 & 24.49 & 68.81 / 58.04 & 20.68 & 65.04 / 61.11 / 52.01 & \textbf{99.80} / \textbf{89.03} \\
-$(4,1)$   & 171 & 171 & 33.69 & 33.69 & 94.68 / 79.86 & 25.58 & 79.75 / 74.89 / 63.64 & \textbf{125.67} / \textbf{110.84} \\
-$(4,5)$   & 179 & 171 & 40.29 & 39.78 & 111.78 / 94.28 & 31.92 & 98.77 / 92.71 / 78.66 & 142.77 / \textbf{125.27} \\
-$(4,6)$   & 181 & 171 & 41.93 & 41.30 & 116.06 / 97.88 & 33.51 & 103.53 / 97.16 / 82.42 & 147.05 / \textbf{128.87} \\
-$(4,7)$   & 183 & 171 & 43.58 & 42.82 & 120.33 / 101.49 & 35.09 & 108.28 / 101.62 / 86.17 & 151.32 / \textbf{132.48} \\
-$(4,8)$   & 185 & 171 & 45.23 & 44.34 & 124.60 / 105.09 & 36.68 & 113.04 / 106.07 / 89.93 & 155.59 / \textbf{136.08} \\
+$(2,8,1)$ & 41 & 27 & 28.75 & 24.49 & 68.81 / 58.04 & 20.68 & 65.04 / 61.11 / 52.01 & 99.80 / 89.03 \\
+$(4,1)$ & 171 & 171 & 33.69 & 33.69 & 94.68 / 79.86 & 25.58 & 79.75 / 74.89 / 63.64 & 125.67 / 110.84 \\
+$(4,5)$ & 179 & 171 & 40.29 & 39.78 & 111.78 / 94.28 & 31.92 & 98.77 / 92.71 / 78.66 & 142.77 / 125.27 \\
+$(4,6)$ & 181 & 171 & 41.93 & 41.30 & 116.06 / 97.88 & 33.51 & 103.53 / 97.16 / 82.42 & 147.05 / 128.87 \\
+$(4,7)$ & 183 & 171 & 43.58 & 42.82 & 120.33 / 101.49 & 35.09 & 108.28 / 101.62 / 86.17 & 151.32 / 132.48 \\
+$(4,8)$ & 185 & 171 & 45.23 & 44.34 & 124.60 / 105.09 & 36.68 & 113.04 / 106.07 / 89.93 & 155.59 / 136.08 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
-\noindent\textbf{FGLM Dominance Disclosure:} Following the conventions of Section~\ref{sec:metrics}, observe from Table~\ref{tab:f4-fglm} and Proposition~\ref{prop:rp9} that classical dense $O(N D_I^3)$ FGLM exceeds $\mathrm{F4}_{\mathrm{sol}}(2.37)$ on $(2, 8, 1)$ ($65.04 > 58.04$, and even $\mathrm{FGLM}(2.81) = 61.11 > 58.04$), $(2, 9, 1)$ ($66.96 > 59.73$), and $(4, 5) \dots (4, 8)$ (every sub-birthday attack target except $(4, 1)$, where $2^{79.75} < 2^{79.86}$, giving classical dense lift $2^{110.74} < 2^{110.84}$). Consequently, those $\omega = 2.37$ totals rely on fast ($c = 2.37$) or sparse Wiedemann FGLM ($O(N D_I^2)$). Note also the unsharpened $\mathrm{F4}_{\mathrm{reg}}(2.81/2.37)$ costs: $(2,8,1)$ $80.78 / 68.13$, $(4,1)$ $94.68 / 79.86$, $(4,5)$ $113.21 / 95.48$, $(4,6)$ $117.84 / 99.38$, $(4,7)$ $122.46 / 103.29$, and $(4,8)$ $127.09 / 107.19$. Under symmetric $R_F = 4$ with $\ell = 9$:
-\begin{itemize}
-\item $(4, 1)$ (5 rounds) breaks 128-bit security even at $\omega = 2.81$ ($2^{125.67} < 2^{128}$) and reaches $2^{110.84}$ at $\omega = 2.37$ (with dense $\mathrm{FGLM}(3)$ costing only $2^{110.74}$);
-\item $(4, 5)$ (9 rounds) breaks 128-bit security at $2^{125.27} < 2^{128}$ (unsharpened $2^{126.47} < 2^{128}$) for $\omega = 2.37$;
-\item $(4, 8)$ (12 rounds) beats the $2^{139.45}$ birthday bound at $2^{136.08}$ (unsharpened $2^{138.18}$) for $\omega = 2.37$.
-\end{itemize}
+Note that classical dense $O(N D_I^3)$ FGLM exceeds $\mathrm{F4}_{\mathrm{sol}}(2.37)$ on $(2, 8, 1)$ ($65.04 > 58.04$; also $\mathrm{FGLM}(2.81) = 61.11 > 58.04$), $(2, 9, 1)$ ($66.96 > 59.73$), and $(4, 5)\dots(4, 8)$ (on $(4, 8)$, $\mathrm{FGLM}(2.81) = 106.07 > 105.09$, still sub-birthday at $2^{137.06} < 2^{139.45}$). Only on $(4, 1)$ does dense $\mathrm{FGLM}(3) = 79.75$ lie below $\mathrm{F4}_{\mathrm{sol}}(2.37) = 79.86$ (sum $\log_2(2^{79.86} + 2^{79.75}) + \log_2 p = 111.79$). Thus the remaining $\omega = 2.37$ rows rely on fast ($c = 2.37$) or sparse Wiedemann FGLM ($O(N D_I^2)$).
 
-\section{Empirical Regularity, \texorpdfstring{$d_z = 8$}{dz = 8} Projective Vanishing, and the \texorpdfstring{$R_P = 9$}{RP = 9} Frontier}
+\section{Regularity Probes and the \texorpdfstring{$R_P = 9$}{RP = 9} Frontier}
 \label{sec:probes}
 
-\subsection{Koszul-Syzygy Filtering and Inhomogeneous \texttt{wgrevlex} Probes}
+\subsection{Koszul-Syzygy Probes on Inhomogeneous Slices}
 \label{sec:koszul-probes}
 
-To test Theorem~\ref{thm:purecube} empirically without relying on any ideal-theoretic black box, \texttt{r03/solvers/f5\_koszul\_probe.py} runs explicit Buchberger computations in \texttt{wgrevlex} order on inhomogeneous 2-variable and 3-variable slices (fixing the remaining variables to random elements in $\Fp$) across both Cauchy and Plonky3 MDS layers, including mixed-weight $(2, 7, 1)$ slices involving $u_7$ ($w_7 = 3$). For every slice, we compare the reduced \texttt{wgrevlex} leading monomials $\LM(G_u)$ directly against $\phi(\LM(G_z))$ computed from the homogeneous reduced polynomials $F$, and we partition all S-polynomial pairs above $d_{\mathrm{cap}} = 3 D_{\mathrm{reg}}(F)$ into active (nonzero-reducing) versus zero-reducing Koszul verification pairs.
+Running Buchberger's algorithm with the Gebauer--M\"oller chain criterion in \texttt{wgrevlex} order on eight inhomogeneous 2- and 3-variable slices (fixing remaining variables randomly in $\Fp$, including mixed-weight $(2, 7, 1)$ slices with $w_7 = 3$) confirms $\LM(G_u) = \phi(\LM(G_z))$ and zero active (nonzero-reducing) pairs above $d_{\mathrm{cap}} = 3 D_{\mathrm{reg}}(F)$ on both MDS layers (Table~\ref{tab:koszul}), strictly below a random dense degree-$6$ bivariate baseline ($\max_{\mathrm{GB}} = 11$, $|G| = 7$, $\dim = 36$). Exact regular Hilbert functions $\HF_F(d) = \binom{n}{d}$ are also confirmed for $d_z = 2$ across $n = 2,\dots,5$, along with $F(z^*) \neq 0$ and Jacobian rank $8$ at three random points for both $(2, 8, 1)$ and $(4, 8)$~\cite{repo}.
 
 \begin{table}[t]
 \centering
-\caption{Inhomogeneous \texttt{wgrevlex} Gr\"obner-basis and Koszul-syzygy filtering probes (\texttt{r03/results/f5\_koszul\_and\_dz8\_probe.json} and \texttt{r02/results/macaulay\_dsol\_probe.json}). All 8 structured slices yield \texttt{lt\_equals\_phi\_lt\_gz=true} and \texttt{active\_pairs\_above\_cap=0}, strictly below the dense random \texttt{deg-6} bivariate baseline.}
+\caption{Inhomogeneous \texttt{wgrevlex} Buchberger + Gebauer--M\"oller probes on both MDS layers. All eight slices satisfy $\LM(G_u) = \phi(\LM(G_z))$ with zero active pairs above $d_{\mathrm{cap}}$.}
 \label{tab:koszul}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
@@ -353,328 +247,234 @@ To test Theorem~\ref{thm:purecube} empirically without relying on any ideal-theo
 \toprule
 MDS & Slice & Weights & $d_{\mathrm{cap}}$ & $\max_{\mathrm{spoly}}$ & $\max_{\mathrm{useful}}$ & $\max_{\mathrm{GB}}$ & $|G_u|$ & Zero/$>$cap & Active/$>$cap \\
 \midrule
-Random dense & Biv.\ \texttt{deg-6} & $[1,1]$ & --- & 16 & 11 & 11 & 7 & --- & --- \\
+Random & Biv.\ deg-6 & $[1,1]$ & --- & 16 & 11 & 11 & 7 & --- & --- \\
 \midrule
-Cauchy & $(2,8,1)\; u_{0,1}$ & $[1,1]$ & 9 & 12 & 9 & 9 & 3 & 1 & \textbf{0} \\
-Cauchy & $(2,7,1)\; u_{0,7}$ & $[1,3]$ & 9 & 12 & 9 & 9 & 3 & 1 & \textbf{0} \\
-Cauchy & $(2,8,1)\; u_{0,1,2}$ & $[1,1,1]$ & 12 & 15 & 12 & 12 & 6 & 2 & \textbf{0} \\
-Cauchy & $(2,7,1)\; u_{0,1,7}$ & $[1,1,3]$ & 12 & 15 & 12 & 12 & 6 & 2 & \textbf{0} \\
+Cauchy & $(2,8,1)\; u_{0,1}$ & $[1,1]$ & 9 & 12 & 9 & 9 & 3 & 1 & 0 \\
+Cauchy & $(2,7,1)\; u_{0,7}$ & $[1,3]$ & 9 & 12 & 9 & 9 & 3 & 1 & 0 \\
+Cauchy & $(2,8,1)\; u_{0,1,2}$ & $[1,1,1]$ & 12 & 15 & 12 & 12 & 6 & 2 & 0 \\
+Cauchy & $(2,7,1)\; u_{0,1,7}$ & $[1,1,3]$ & 12 & 15 & 12 & 12 & 6 & 2 & 0 \\
 \midrule
-Plonky3 & $(2,8,1)\; u_{0,1}$ & $[1,1]$ & 9 & 12 & 9 & 9 & 3 & 1 & \textbf{0} \\
-Plonky3 & $(2,7,1)\; u_{0,7}$ & $[1,3]$ & 9 & 12 & 9 & 9 & 3 & 1 & \textbf{0} \\
-Plonky3 & $(2,8,1)\; u_{0,1,2}$ & $[1,1,1]$ & 12 & 15 & 12 & 12 & 6 & 2 & \textbf{0} \\
-Plonky3 & $(2,7,1)\; u_{0,1,7}$ & $[1,1,3]$ & 12 & 15 & 12 & 12 & 6 & 2 & \textbf{0} \\
+Plonky3 & $(2,8,1)\; u_{0,1}$ & $[1,1]$ & 9 & 12 & 9 & 9 & 3 & 1 & 0 \\
+Plonky3 & $(2,7,1)\; u_{0,7}$ & $[1,3]$ & 9 & 12 & 9 & 9 & 3 & 1 & 0 \\
+Plonky3 & $(2,8,1)\; u_{0,1,2}$ & $[1,1,1]$ & 12 & 15 & 12 & 12 & 6 & 2 & 0 \\
+Plonky3 & $(2,7,1)\; u_{0,1,7}$ & $[1,1,3]$ & 12 & 15 & 12 & 12 & 6 & 2 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:koszul} summarizes all 8 slices alongside the dense random \texttt{deg-6} bivariate baseline (\texttt{max\_gb\_deg = 11}, \texttt{max\_spoly\_deg = 16}, $|G| = 7$, $\dim = 36$). Every structured slice satisfies $\LM(G_u) = \phi(\LM(G_z))$ identically: e.g., $[[0,9],[3,3],[6,0]]$ on $(2,8,1)\, u_{0,1}$, $[[0,3],[3,1],[6,0]]$ on mixed-weight $(2,7,1)\, u_{0,7}$, $[[0,0,12],$ $[0,3,6],$ $[0,6,0],$ $[3,0,6],$ $[3,3,0],$ $[6,0,0]]$ on $(2,8,1)\, u_{0,1,2}$, and $[[0,0,4],$ $[0,3,2],$ $[0,6,0],$ $[3,0,2],$ $[3,3,0],$ $[6,0,0]]$ on mixed-weight $(2,7,1)\, u_{0,1,7}$. Notably, \texttt{chain\_skipped} equals $0$ on $N = 2$ and $1$ on $N = 3$. In addition, \texttt{r02/results/macaulay\_dsol\_probe.json}~\cite{bundleddata} verifies exact regular Hilbert functions $\HF_F(d) = \binom{n}{d}$ ($\HF(n+1) = 0$, $\sum \HF = 2^n$) for both projected and unprojected $d_z = 2$ homogeneous systems across $n = 2, 3, 4, 5$ on both MDS layers, plus $F(z^*) \neq 0$ and Jacobian rank $[8, 8, 8]$ at 3 random points for both $(2, 8, 1)$ and $(4, 8)$.
-
-\subsection{Direct Full \texorpdfstring{$t = 16$ $(4, 8)$ ($d_z = 8$)}{t = 16 (4, 8) (dz = 8)} Projective Regularity over \texorpdfstring{$\overline{\mathbb{F}}_p$}{Fp-bar}}
+\subsection{Full \texorpdfstring{$t = 16$ $(4, 8)$ ($d_z = 8$)}{t = 16 (4, 8) (dz = 8)} Projective Slices}
 \label{sec:dz8-probe}
 
-At full state width $t = 16$ on symmetric 12-round $(4, 8)$ ($d_z = 8$), \texttt{r03/solvers/dz8\_and\_rp9\_probe.py} tests the homogeneous top-form polynomials $F_0, \dots, F_7 \in \Fp[z_0, \dots, z_7]$ directly on generic projective subspaces passing through $z^* = \ker(\tilde{b})$ on both Cauchy and Plonky3 MDS layers:
-\begin{itemize}
-\item \textbf{Projective line $\mathbb{P}^1$ through $z^*$ ($n = 2$):} Restricting $(F_0, F_1)$ to a generic 2-dimensional linear slice through $z^*$ produces two binary homogeneous octics whose Sylvester resultant is nonzero over $\Fp$ (\texttt{n2\_resultant\_nonzero = true}). Hence $V_{\mathbb{P}^1}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$, with exact Macaulay Hilbert function $[1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1, 0]$ ($\HF(15) = 0$, $\dim = 64$).
-\item \textbf{Projective plane $\mathbb{P}^2$ through $z^*$ ($n = 3$):} Restricting $(F_0, F_1, F_2)$ to a generic 3-dimensional linear slice through $z^*$ and computing exact sparse Gaussian-elimination Macaulay ranks over $\Fp$ for every degree $d = 0, \dots, 22$ yields the Hilbert function
+On full-width $(4, 8)$ ($d_z = 8$), we restrict $(F_0, F_1)$ and $(F_0, F_1, F_2)$ to generic projective lines $\mathbb{P}^1$ and planes $\mathbb{P}^2$ through $z^* = \ker(\tilde{b})$ on both Cauchy and Plonky3 MDS layers. On $\mathbb{P}^1$, the Sylvester resultant of the two binary octics is nonzero over $\Fp$, proving $V_{\mathbb{P}^1}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ with Hilbert function $[1,2,3,4,5,6,7,8,7,6,5,4,3,2,1,0]$ ($\dim = 64$). On $\mathbb{P}^2$, exact sparse Gaussian elimination over $\Fp$ for $d = 0,\dots,22$ matches $(1 + t + \dots + t^7)^3$ term-for-term:
 \[
-[1, 3, 6, 10, 15, 21, 28, 36, 42, 46, 48, 48, 46, 42, 36, 28, 21, 15, 10, 6, 3, 1, 0]
+[1, 3, 6, 10, 15, 21, 28, 36, 42, 46, 48, 48, 46, 42, 36, 28, 21, 15, 10, 6, 3, 1, 0],
 \]
-on both Cauchy and Plonky3 MDS layers. This matches the generating series $(1 + t + \dots + t^7)^3$ term-for-term, with $\HF(22) = 0$ and $\sum_{d=0}^{22} \HF(d) = 512 = 8^3$, proving rigorously that $V_{\mathbb{P}^2}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ on the tested generic 2-planes through $z^*$.
-\end{itemize}
+with $\HF(22) = 0$ and sum $512 = 8^3$, proving $V_{\mathbb{P}^2}(F) = \emptyset$ over $\overline{\mathbb{F}}_p$ on the tested generic planes through $z^*$.
 
-\subsection{The \texorpdfstring{$R_P = 9$}{RP = 9} Sharp Symmetric Frontier}
+\subsection{The \texorpdfstring{$R_P = 9$}{RP = 9} Frontier}
 \label{sec:rp9}
 
-At $R_P = 9$, an 8-variable zero-auxiliary Krylov system ($|Z_0| = 7, |A| = 9$) no longer suffices because absorbing 9 partial rounds requires 9 lane-0 orthogonality conditions on $\hat{\gamma}$. Shifting to $|Z_0| = 6, |A| = 10$ with $\ell_{\mathrm{in}} = 8$ recovers a 1-dimensional $\hat{\gamma}$ kernel across all 9 partial rounds at the cost of leaving two cubic compatibility constraints and restricting the output collision system to 7 degrees of freedom.
+At $R_P = 9$, an $8$-variable zero-auxiliary system ($|Z_0| = 7, |A| = 9$) can no longer annihilate $9$ partial-round lane-0 differences simultaneously. Dropping to $|Z_0| = 6$ ($Z_0 = \{0, \dots, 5\}$) and $|A| = 10$ recovers a $1$-dimensional $\hat{\gamma}$ kernel across all $9$ partial rounds at the cost of two cubic compatibility equations and a $+2 \log_2 p$ lift.
 
 \begin{proposition}[$R_P = 9$ Frontier Characterization]
 \label{prop:rp9}
-Let $R_P = 9$, $\ell_{\mathrm{in}} = 8$, $|Z_0| = 6$ ($Z_0 = \{0, \dots, 5\}$), and $|A| = 10$ ($A = \{6, \dots, 15\}$) over either canonical Cauchy or Plonky3 circulant MDS. Then:
+Let $R_P = 9$, $\ell_{\mathrm{in}} = 8$, $|Z_0| = 6$, and $|A| = 10$ over Cauchy or Plonky3 MDS.
 \begin{enumerate}
-\item The input difference constraint matrix $M_{Z_0, 8..15}$ has rank $6$ (2-dimensional kernel, providing $\binom{16}{6}(p + 1)(p / 2) \approx 2^{73.94} \gg p^2$ distinct unordered outer slices after fixing a projective direction via $c_{\mathrm{lin}} = 1$ and $\Lambda \leftrightarrow -\Lambda$), and the $9 \times 10$ Krylov matrix has rank $9$ (1-dimensional kernel $\hat{\gamma}$).
-\item Eliminating $(w_0, \dots, w_5, \Lambda)$ using the first $7$ partial-round equations $L_7 (w; \Lambda)^T = b_{0..6}(u)$ (full rank $\rk(L_7) = 7$, with $\tau = 2736$ for Cauchy and $\tau = 1639$ for Plonky3) leaves exactly $2$ degree-3 compatibility equations in all $N = 9$ variables $u_0, \dots, u_8$ whose leading pure-cube coefficient matrix $C_{\mathrm{compat}} \in \Fp^{2 \times 9}$ has exact rank $\rk(C_{\mathrm{compat}}) = 2$.
-\item Pairing the $2$ degree-3 compatibility equations with $7$ collision equations of degree $3 d_z$ ($\ell = 7$, requiring a $+2\log_2 p = 61.98$ lift to $\ell = 9$) yields, under the corresponding regularity assumption at $\omega = 2.37$ (fast/sparse FGLM):
+\item The matrix $M_{Z_0, 8..15}$ has rank~$6$ (2-dimensional kernel). Excluding at most $10$ projective lines that vanish on a lane of $A$, pairing the remaining $\ge p - 9$ directions with QR density $p/2^{10}$ and $2^{10}$ square-root signs modulo $x \leftrightarrow y$ gives $\binom{16}{6}(p + 1)(p/2) \approx 2^{73.94} \gg 2^{61.98} = p^2$ unordered outer slices (matching $\tau = 2736$ for Cauchy, $\tau = 1639$ for Plonky3).
+\item Eliminating $(w_0,\dots,w_5,\Lambda)$ via the first $7$ equations $L_7(w, \Lambda)^T = b_{0..6}(u)$ (invertible for both MDS layers) leaves two degree-$3$ compatibility equations in $N = 9$ variables whose pure-cube matrix $C_{\mathrm{compat}} \in \Fp^{2 \times 9}$ has rank~$2$ for every MDS matrix with invertible $L_7$.
+\item Assuming regularity of the resulting $9$-equation system at $\omega = 2.37$ (fast/sparse FGLM) with $+2 \log_2 p = 61.98$ lift:
 \begin{itemize}
-\item \emph{Asymmetric $(2, 9, 1)$ ($d_z = 2$, $d_{\mathrm{sol}} = 24$, $D_{\mathrm{reg}} = 40$):} $2.37 \log_2 \binom{33}{9} + 2 \log_2 p = 59.73 + 61.98 = \mathbf{121.70} < 128$ (unsharpened $D_{\mathrm{reg}}$: $135.30$; $\omega = 2.81$: $132.79$; $\mathrm{FGLM}(3)$: $66.96$);
-\item \emph{Symmetric $(4, 9)$ ($d_z = 8$, $d_{\mathrm{sol}} = 150$, $D_{\mathrm{reg}} = 166$):} $2.37 \log_2 \binom{159}{9} + 2 \log_2 p = 111.42 + 61.98 = \mathbf{173.40} > 139.45$ (unsharpened $D_{\mathrm{reg}}$: $176.42$; $\omega = 2.81$: $194.09$).
+\item Asymmetric $(2, 9, 1)$ ($d_z = 2$, $d_{\mathrm{sol}} = 24$, $D_{\mathrm{reg}} = 40$) costs $2.37 \log_2 \binom{33}{9} + 61.98 = 121.70 < 128$ (unsharpened $135.30$; $\omega = 2.81$: $132.79$; $\mathrm{FGLM}(3)$: $66.96$).
+\item Symmetric $(4, 9)$ ($d_z = 8$, $d_{\mathrm{sol}} = 150$, $D_{\mathrm{reg}} = 166$) costs $2.37 \log_2 \binom{159}{9} + 61.98 = 173.40 > 139.45$ (unsharpened $176.42$; $\omega = 2.81$: $194.09$).
 \end{itemize}
-Hence 12-round $(4, 8)$ is the sharp symmetric $R_F = 4$ sub-birthday frontier of this Krylov--ICML family.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-Part~(1) follows from exact rank checks in \texttt{r03/solvers/dz8\_and\_rp9\_probe.py}: $\rk(M_{Z_0, 8..15}) = 6$ leaves a 2D kernel parameterized up to scaling by $(p + 1)$ projective ratios (we take $c_{\mathrm{lin}} = 1$), yielding $\log_2 \binom{16}{6} + \log_2(p + 1) + \log_2(p / 2) = 12.967 + 30.989 + 29.989 = 73.94$ bits of unordered outer slices, well above $2 \log_2 p = 61.98$. For Part~(2), writing the full $9 \times 7$ linear system $L_9 (w; \Lambda)^T = b_{0..8}(u)$ and the $9 \times 9$ pure-cube top-form matrix $B_{k,j} = -(M^{k-j})_{0,0}$ for $j < k$ (and $0$ for $j \ge k$), eliminating $(w, \Lambda) = L_7^{-1} b_{0..6}(u)$ gives compatibility top-form rows
-\[
-C_{\mathrm{compat}}[r - 7, j] = B_{r, j} - \sum_{c=0}^{6} \sum_{k=0}^{6} (L_9)_{r, c}\, (L_7^{-1})_{c, k}\, B_{k, j} \qquad (r \in \{7, 8\}).
-\]
-Because $B_{k, j} = 0$ whenever $k \le 6$ and $j \in \{6, 7\}$, the subtraction modifies zero entries in columns $j = 6, 7$; thus the $2 \times 2$ submatrix of $C_{\mathrm{compat}}$ on $(z_6, z_7)$ equals $\begin{pmatrix} -M_{0,0} & 0 \\ -(M^2)_{0,0} & -M_{0,0} \end{pmatrix}$, whose determinant is $M_{0,0}^2 \neq 0$ for every MDS matrix, proving $\rk(C_{\mathrm{compat}}) = 2$ unconditionally (and verified numerically on both MDS layers). For Part~(3), the $9$ variables all enter $b_{0..8}$ cubically (except $u_8$ entering $A_{\mathrm{pre}}$ cubically via $V^{(9)}$), giving uniform weights $w = 1^9$, $2$ equations of degree $3$, and $7$ output collision equations of degree $3 d_z$. Applying the pure-cube cap $d_{\mathrm{sol}} = 3(7(d_z - 1) + 1)$ gives $d_{\mathrm{sol}} = 24$ for $d_z = 2$ and $d_{\mathrm{sol}} = 150$ for $d_z = 8$, while Macaulay gives $D_{\mathrm{reg}} = 2(3 - 1) + 7(3 d_z - 1) + 1 = 21 d_z - 2$ ($40$ and $166$). Evaluating $\omega \log_2 \binom{d + 9}{9} + 2 \log_2 p$ produces all reported exponents verbatim (matching \texttt{r03/results/f5\_koszul\_and\_dz8\_probe.json}~\cite{bundleddata}).
+By the MDS property, every $6 \times 6$ submatrix of $M$ is invertible, so $\rk(M_{Z_0, 8..15}) = 6$, yielding a $2$-dimensional kernel ($\ge p - 9$ lines nonzero on all $10$ lanes of $A$, since each lane vanishes on at most one projective line by branch number $17$). Counting $\binom{16}{6}(p+1)(p/2) \approx 2^{73.94}$ gives $73.94$ bits (Part~1). For Part~2, let $B_{k,j} = -(M^{k-j})_{0,0}$ for $j < k$ ($0$ for $j \ge k$). Eliminating $(w, \Lambda) = L_7^{-1} b_{0..6}(u)$ gives compatibility rows $C_{\mathrm{compat}}[r - 7, j] = B_{r,j} - \sum_{c,k=0}^6 (L_9)_{r,c}(L_7^{-1})_{c,k} B_{k,j}$ for $r \in \{7, 8\}$. Because $B_{k,j} = 0$ for $k \le 6$ and $j \in \{6, 7\}$, columns $6$ and $7$ remain unmodified, leaving the $2 \times 2$ block $\begin{pmatrix} -M_{0,0} & 0 \\ -(M^2)_{0,0} & -M_{0,0} \end{pmatrix}$ of determinant $M_{0,0}^2 \neq 0$. For Part~3, all $9$ variables carry weight~$1$ with two degree-$3$ and seven degree-$3 d_z$ equations, giving $d_{\mathrm{sol}} = 3(7(d_z - 1) + 1) \in \{24, 150\}$ and $D_{\mathrm{reg}} = 2(3-1) + 7(3 d_z - 1) + 1 = 21 d_z - 2 \in \{40, 166\}$. Evaluating $\omega \log_2 \binom{d+9}{9} + 2 \log_2 p$ yields the stated bounds.
 \end{proof}
 
-\section{Theorem 2: Practical Gray-Code \texorpdfstring{$(m = 1, k_2 = 1)$}{(m = 1, k2 = 1)} Collisions and Cubic-Bijection Speedup}
+\section{Practical Gray-Code Collisions via Cubic Bijection (\texorpdfstring{$R_F = 2$}{RF = 2})}
 \label{sec:gray}
 
-\subsection{Exact Backward Hit Equation and 4-Multiplication Cubic Bijection}
-\label{sec:thm2-proof}
+For $R_F = 2$ ($r_{f0} = r_{f1} = 1$), put $r = 15 - \ell$ prefix zero-difference partial rounds, $m = 1$ active partial round at index $r$, and $k_2 = 1$ suffix zero-difference partial round at index $r + 1$, so $R_P = r + 2 = 17 - \ell$: $(r, m, k_2) = (6, 1, 1)$ for 279-bit $(2, 8, \ell = 9)$ and $(7, 1, 1)$ for 248-bit $(2, 9, \ell = 8)$.
 
-We now present our practical attack track for $R_F = 2$ ($r_{f0} = 1, r_{f1} = 1$) targeting both canonical 10-round 279-bit $(2, 8, \ell=9)$ and companion 11-round 248-bit $(2, 9, \ell=8)$ compression collisions. Write $r = 15 - \ell$ for the number of prefix zero-difference partial rounds ($k_1 = r$), followed by $m = 1$ active partial round at index $r$, and $k_2 = 1$ suffix zero-difference partial round at index $r + 1$, giving $R_P = r + 2 = 17 - \ell$ total partial rounds. (Thus $(r, m, k_2) = (6, 1, 1)$ for $(2, 8, \ell=9)$, and $(7, 1, 1)$ for $(2, 9, \ell=8)$.)
-
-\begin{theorem}[Gray-Code $(m = 1, k_2 = 1)$ Cubic-Bijection Collision]
+\begin{theorem}[Active-Bridge Cubic-Bijection Collision Test]
 \label{thm:gray}
-For $R_F = 2$, $r = 15 - \ell$, and $R_P = 17 - \ell$ over KoalaBear $\Fp$ ($p \equiv 5 \pmod{12}$), suppose the $16 \times 17$ homogeneous linear system
+For $R_F = 2$, $r = 15 - \ell$, and $R_P = 17 - \ell$ over KoalaBear $\Fp$ ($p \equiv 5 \pmod{12}$), suppose the $16 \times 17$ homogeneous system
 \[
-(M^{-1})_{0..\ell-1}\, v = 0, \qquad
+(M^{-1})_{0..\ell-1} v = 0, \qquad
 (M^k v)_0 = 0 \;\; (0 \le k < r), \qquad
 (M^{r+1} v)_0 + M_{0,0}\, d_{0,\mathrm{base}} = 0
 \]
-has a $1$-dimensional kernel $(v, d_{0,\mathrm{base}}) \in \Fp^{17}$ with $a_0 := (M^r v)_0 \neq 0$, and let $\alpha \ge 1$ be the smallest integer making
-\[
-\mu_0^2 := 3^{-1}\bigl((a_0 + d_{0,\mathrm{base}}) a_0^{-1} - (\alpha a_0)^2\bigr)
-\]
-a nonzero square in $\Fp^\times$ and every entry of $\Delta_{\mathrm{final}} := \alpha(M^{r+2} v + d_{0,\mathrm{base}} M^2 e_0)$ nonzero. Define $\nu_0 := \mu_0\bigl(\mu_0^2 + 3(\alpha a_0)^2\bigr)$, $c_0 := (M^{-1})_{0,0}$, and $T_\pm := (M^{-1} c^{(r+1)})_0 \pm \nu_0$, where $c^{(r+1)}$ and $c^{(\mathrm{last})}$ are the round constants entering partial round $r + 1$ and final full round~2. Then:
+has a $1$-dimensional kernel $(v, d_{0,\mathrm{base}}) \in \Fp^{17}$ with $a_0 := (M^r v)_0 \neq 0$. Choose the smallest integer $\alpha \ge 1$ (normalizing the kernel by $d_{0,\mathrm{base}} = 1$) such that $\mu_0^2 := 3^{-1}((a_0 + d_{0,\mathrm{base}}) a_0^{-1} - (\alpha a_0)^2)$ is a nonzero square in $\Fp^\times$ and every entry of $\Delta_{\mathrm{final}} := \alpha(M^{r+2} v + d_{0,\mathrm{base}} M^2 e_0)$ is nonzero. Set $\nu_0 := \mu_0(\mu_0^2 + 3(\alpha a_0)^2)$, $c_0 := (M^{-1})_{0,0}$, and $T_\pm := (M^{-1} c^{(r+1)})_0 \pm \nu_0$, where $c^{(r+1)}$ is the constant entering partial round $r + 1$ (overall round $r + 2 = R_P$) and $c^{(\mathrm{last})}$ enters the final full round (overall round $1 + R_P$). Then:
 \begin{enumerate}
-\item $\nu_0 \neq 0$ yields two distinct active-round post-S-box midpoint targets $\pm \nu_0$ sharing the identical output difference $\pm \Delta_{\mathrm{final}}$, giving hit rate $2 / p$ ($\approx p / 2 \approx 2^{30}$ expected trials per collision) across independent pre-S-box midpoints $Y' := Y_\epsilon - c^{(\mathrm{last})}$ satisfying the output feed-forward cancellation $(x_i + y_i)/2$ constraint.
-\item Setting $s_1 := (M^{-1} Y')_0$ and $s_2 := (M^{-2} Y')_0$, the exact backward hit condition
-\[
-s_2 + c_0\bigl(S^{-1}(s_1) - s_1\bigr) \equiv T_\pm \pmod p
-\]
-is strictly equivalent to the \textbf{4-multiplication cubic-bijection test}
-\[
-(u + T_\pm)^3 \equiv c_0^3\, s_1 \pmod p, \qquad u := c_0 s_1 - s_2.
-\]
+\item The two distinct active-round post-S-box lane-0 midpoints $\pm \nu_0$ share the same output half-difference $+\Delta_{\mathrm{final}}$, yielding hit rate $2/p$ over candidate pre-S-box midpoints $Y_\epsilon$ entering the final full round that satisfy the output cancellation condition $\sum_{j=0}^{15} M_{i,j} \cdot 2 \Delta_{\mathrm{final},j} (3 Y_{\epsilon,j}^2 + \Delta_{\mathrm{final},j}^2) = 0$ ($0 \le i < \ell$).
+\item Putting $Y' := Y_\epsilon - c^{(\mathrm{last})}$, $s_1 := (M^{-1} Y')_0$, $s_2 := (M^{-2} Y')_0$, and $u := c_0 s_1 - s_2$, the exact backward hit equation $s_2 + c_0(S^{-1}(s_1) - s_1) \equiv T_\pm \pmod p$ holds if and only if
+\begin{equation}
+\label{eq:cubic_test}
+(u + T_\pm)^3 \equiv c_0^3 s_1 \pmod p,
+\end{equation}
+requiring only $4$ multiplications for both signs instead of $39$ multiplications for $S^{-1}(s_1)$ (via an addition chain for $(2p - 1)/3$).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-\emph{Step 1 (Active-round midpoint construction and $\mu_0 \neq 0$).}
-Scaling the kernel solution by $\alpha \in \Fp^\times$ sets the pre-S-box difference entering the active round $r$ to $\delta_{r,0} := \alpha a_0$ and the post-S-box jump difference to $\Delta_{\mathrm{post},0}^{(r)} := \alpha(a_0 + d_{0,\mathrm{base}})$. Since $(M^{r+1} v)_0 + M_{0,0} d_{0,\mathrm{base}} = 0$, the suffix partial round $r + 1$ experiences zero lane-0 difference ($\delta_{r+1,0} = 0$), and propagating linearly through $M$ into the final full round~2 produces the output difference $\Delta_{\mathrm{final}} = \alpha(M^{r+2} v + d_{0,\mathrm{base}} M^2 e_0)$. Conversely, pulling $\alpha v$ backward through $M^{-1}$ yields zero input differences in lanes $0, \dots, \ell - 1$ (since $(M^{-1})_{0..\ell-1} v = 0$) and zero lane-0 differences in all $r$ prefix partial rounds (since $(M^k v)_0 = 0$ for $0 \le k < r$), so feed-forward cancels identically on lanes $0, \dots, \ell - 1$.
+Scaling the kernel by $\alpha$ sets the active-round pre-S-box lane-0 half-difference to $\delta_{r,0} = \alpha a_0$ and post-S-box half-difference to $\Delta_{\mathrm{post},0}^{(r)} = \alpha(a_0 + d_{0,\mathrm{base}})$. Matching $\delta_{r,0}(3 \mu_0^2 + \delta_{r,0}^2) = \Delta_{\mathrm{post},0}^{(r)}$ requires $\mu_0^2 \in (\Fp^\times)^2$ (note $\left(\frac{3}{p}\right) = -1$). Because $\left(\frac{-3}{p}\right) = -1$ and $\alpha a_0 \neq 0$, we have $\mu_0^2 + 3(\alpha a_0)^2 \neq 0$, so $\nu_0 \neq 0$ and $+\nu_0 \neq -\nu_0$, both keeping the identical half-difference $+\Delta_{\mathrm{final}}$ through suffix round $r + 1$ (zero lane-0 difference) into the final full round.
 
-Matching the cubic half-difference identity $\delta_{r,0}(3\mu_0^2 + \delta_{r,0}^2) = \Delta_{\mathrm{post},0}^{(r)}$ yields $3\mu_0^2 = (a_0 + d_{0,\mathrm{base}}) a_0^{-1} - (\alpha a_0)^2$. Because KoalaBear satisfies $p \equiv 5 \pmod{12}$, we have $\left(\frac{3}{p}\right) = -1$ and $\left(\frac{-3}{p}\right) = -1$. Hence we must require $\mu_0^2 = 3^{-1}\bigl((a_0 + d_{0,\mathrm{base}}) a_0^{-1} - (\alpha a_0)^2\bigr)$ (not $3\mu_0^2$) to be a nonzero square in $\Fp^\times$. Taking either square root $\pm \mu_0$ gives post-S-box midpoints $\pm \nu_0 = \pm \mu_0(\mu_0^2 + 3(\alpha a_0)^2)$, and $\mu_0^2 + 3(\alpha a_0)^2 \neq 0$ automatically since $\left(\frac{-3}{p}\right) = -1$ and $\alpha a_0 \neq 0$. Thus $\nu_0 \neq 0$ and $+\nu_0 \neq -\nu_0$, doubling the hit probability from $1/p$ to $2/p$.
-
-\emph{Step 2 (Sign-and-index backward inversion).}
-Starting from any candidate pre-S-box midpoint $Y_\epsilon = M W_{\mathrm{mid}}^{(r+1)} + c^{(\mathrm{last})}$ entering final full round~2, let $Y' := Y_\epsilon - c^{(\mathrm{last})} = M W_{\mathrm{mid}}^{(r+1)}$:
-\begin{enumerate}
-\item Because round $r + 1$ has zero lane-0 difference, its post-S-box midpoint satisfies $W_{\mathrm{mid}}^{(r+1)} = X_{\mathrm{mid}}^{(r+1)} + \bigl(S(x_0) - x_0\bigr) e_0$, where $x_0 = (X_{\mathrm{mid}}^{(r+1)})_0$.
-\item Multiplying by $M^{-1}$ gives $M^{-1} Y' = X_{\mathrm{mid}}^{(r+1)} + \bigl(S(x_0) - x_0\bigr) e_0$. Reading lane~0 gives $s_1 := (M^{-1} Y')_0 = S(x_0)$, whence $x_0 = S^{-1}(s_1)$ and $X_{\mathrm{mid}}^{(r+1)} = M^{-1} Y' + \bigl(S^{-1}(s_1) - s_1\bigr) e_0$.
-\item Inverting round $r$'s linear layer gives $W_{\mathrm{mid}}^{(r)} = M^{-1}(X_{\mathrm{mid}}^{(r+1)} - c^{(r+1)}) = M^{-2} Y' + \bigl(S^{-1}(s_1) - s_1\bigr) M^{-1} e_0 - M^{-1} c^{(r+1)}$.
-\item Reading lane~0 enforces $(W_{\mathrm{mid}}^{(r)})_0 = \pm \nu_0$, which rearranges identically to
-\[
-s_2 + c_0\bigl(S^{-1}(s_1) - s_1\bigr) \equiv (M^{-1} c^{(r+1)})_0 \pm \nu_0 = T_\pm \pmod p,
-\]
-where $s_2 := (M^{-2} Y')_0$ and $c_0 := (M^{-1})_{0,0} \neq 0$ (guaranteed by the MDS property).
-\end{enumerate}
-
-\emph{Step 3 (Cubic-bijection equivalence).}
-Rearranging the backward hit equation isolates the inverse S-box term:
-\[
-c_0\, S^{-1}(s_1) \equiv (c_0 s_1 - s_2) + T_\pm = u + T_\pm \pmod p.
-\]
-Because $S(x) = x^3 \bmod p$ is a bijection on $\Fp$ ($\gcd(3, p - 1) = 1$) and $c_0 \neq 0$, cubing both sides yields a strict equivalence (no false positives or negatives):
-\[
-(u + T_\pm)^3 \equiv c_0^3\, s_1 \pmod p.
-\]
-Checking both signs $T_+$ and $T_-$ requires only squaring and multiplying $(u + T_\pm)$ once per sign (4 Montgomery multiplications total; $c_0^3 s_1$ updates additively in zero multiplications per Gray bit flip), replacing the 38-multiplication exponentiation $S^{-1}(s_1) = s_1^{1420470955}$ plus 1 multiplication (39 Montgomery multiplications).
+Starting from $Y' = Y_\epsilon - c^{(\mathrm{last})} = M W_{\mathrm{mid}}^{(r+1)}$, inverting suffix round $r + 1$ (zero lane-0 difference) gives $s_1 = (M^{-1} Y')_0 = S((X_{\mathrm{mid}}^{(r+1)})_0)$ and $X_{\mathrm{mid}}^{(r+1)} = M^{-1} Y' + (S^{-1}(s_1) - s_1) e_0$. Inverting round $r$'s linear layer gives $W_{\mathrm{mid}}^{(r)} = M^{-2} Y' + (S^{-1}(s_1) - s_1) M^{-1} e_0 - M^{-1} c^{(r+1)}$. Reading lane~$0$ enforces $(W_{\mathrm{mid}}^{(r)})_0 = \pm \nu_0$, which rearranges to $c_0 S^{-1}(s_1) \equiv u + T_\pm \pmod p$. Since $c_0 \neq 0$ (by MDS) and $x \mapsto x^3$ is bijective on $\Fp$, cubing both sides gives the exact equivalence~\eqref{eq:cubic_test}. Conversely, whenever~\eqref{eq:cubic_test} holds, pulling the pair $Y_\epsilon \pm \Delta_{\mathrm{final}}$ backward through suffix round $r + 1$ recovers active round $r$'s post-S-box lane-0 midpoint $\pm \nu_0$ and half-difference $\alpha(a_0 + d_{0,\mathrm{base}})$, whose unique cubic inverse reunites the full state half-difference with $\alpha M^r v$; propagating backward through $r$ zero-difference prefix rounds reaches $\alpha v$, whence $M^{-1}(\alpha v)$ vanishes on lanes $0,\dots,\ell-1$. By bijectivity of Round~0's S-box, $x[:\ell] = y[:\ell]$, so $H_\ell(x) = H_\ell(y)$ with $x \neq y$.
 \end{proof}
 
-\subsection{Dependent-Square QR Reduction and Paired Provenance Telemetry}
-\label{sec:gray-bench}
-
-On the output side, enforcing the $\ell$ feed-forward collision equations $H_\ell(x) = H_\ell(y)$ yields $\ell$ linear relations in the squared pre-S-box midpoints $z_j = y_j^2$ entering final full round~2: $z_{0..\ell-1} = b + A z_{\ell..15}$. Choosing the $(15 - \ell)$ free squares $z_{\ell..14} = y_{\ell..14}^2$ directly shrinks quadratic-residue screening to at most $\ell + 1$ integer \texttt{jacobi32} calls per $2^{16}$-element sign block $\epsilon \in \{\pm 1\}^{16}$. Inside each valid block, stepping through $\epsilon$ in reflected Gray-code order flips one sign per candidate and updates $s_1$, $s_2$, $u$, and $c_0^3 s_1$ via a single field addition or subtraction.
+\paragraph{Gray-code enumeration and speedup.}
+The $\ell$ output cancellation equations are linear in the squared coordinates $z_j = Y_{\epsilon,j}^2$. By the MDS property and $\Delta_{\mathrm{final},j} \neq 0$, the leading $\ell \times \ell$ block $6 M_{0..\ell-1, 0..\ell-1} \diag(\Delta_{\mathrm{final}, 0..\ell-1})$ is invertible, yielding $z_{0..\ell-1} = b + A z_{\ell..15}$. Choosing free squares $z_{\ell..14}$ reduces quadratic-residue screening to at most $\ell + 1$ Jacobi symbols per $2^{16}$-element sign block $\epsilon \in \{\pm 1\}^{16}$. Stepping through $\epsilon$ in reflected Gray-code order updates $s_1, s_2, u$, and $c_0^3 s_1$ in one field addition or subtraction per flip. Table~\ref{tab:gray-bench} reports paired single-core benchmarks (AMD Ryzen~5 3550H, Ubuntu~22.04, GCC~11.4.0 \texttt{-O2}) over identical $50$ blocks ($3{,}276{,}800$ candidates, identical hit sets), confirming $10.845\times$ speedup on Cauchy and $9.822\times$ on Plonky3.
 
 \begin{table}[t]
 \centering
-\caption{Controlled paired inner-loop benchmark (\texttt{r03/solvers/gray\_bench\_compare.c}, pinned in \texttt{r03/results/gray\_benchmark\_provenance.json}) over identical 50 blocks ($3{,}276{,}800$ candidates, \texttt{hits\_match=true}). Replay via \texttt{verify\_all.py} invokes \texttt{record\_gray\_provenance.py --verify-only} without mutating the pinned JSON. Historical \texttt{r02} single-core calibrations measured $0.69\,\mathrm{M/s}$ (pre-cubic 39-mul) and $19.88\,\mathrm{M/s}$ peak (\texttt{298\_cauchy} 4-mul).}
+\caption{Paired single-core inner-loop benchmark over identical 50 blocks ($3{,}276{,}800$ candidates, identical hit counts; AMD Ryzen~5 3550H, GCC~11.4.0 \texttt{-O2}).}
 \label{tab:gray-bench}
-\small
+\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 Target & Blocks & Candidates & 39-mul (s) & 39-mul (M/s) & 4-mul (s) & 4-mul (M/s) & Speedup \\
 \midrule
-\texttt{289\_cauchy} & 50 & 3,276,800 & 0.379147 & 8.643 & 0.034959 & 93.732 & \textbf{10.845$\times$} \\
-\texttt{289\_plonky3} & 50 & 3,276,800 & 0.328914 & 9.962 & 0.033487 & 97.853 & \textbf{9.822$\times$} \\
+Cauchy $(2,8,9)$ & 50 & 3,276,800 & 0.379147 & 8.643 & 0.034959 & 93.732 & 10.845$\times$ \\
+Plonky3 $(2,8,9)$ & 50 & 3,276,800 & 0.328914 & 9.962 & 0.033487 & 97.853 & 9.822$\times$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:gray-bench} documents the exact machine-backed paired benchmark comparing the 39-multiplication inverse S-box check against the 4-multiplication cubic-bijection test inside identical loops on identical sign blocks. In end-to-end cumulative multi-slice single-core \texttt{nice -n 15} collision searches (each individual execution slice bounded by the 85\,s per-invocation guard), the solver includes block setup and Jacobi filtering, achieving sustained mean rates of $6.711\,\mathrm{M/s}$ to $18.405\,\mathrm{M/s}$ and finding all 4 concrete 279-bit and 248-bit collisions listed in Table~\ref{tab:gray-wit}.
-
-\section{Complete Catalog of Concrete Verified Witnesses (34/34)}
+\section{Experimental Witnesses}
 \label{sec:witnesses}
 
-We archive \textbf{34 concrete, machine-verified Poseidon-31 attack witnesses} across 6 JSON suites (12 from \texttt{r01}, 16 from \texttt{r02}, and 6 from \texttt{r03}). Every witness enforces canonical field elements $0 \le x_i, y_i < p$, $x \neq y$, and exact digest equality under both \texttt{verifier/verify\_poseidon31.py} and the independent ISO~C99 verifier \texttt{r03/release/indep\_verify\_c99.c}.
-
-\subsection{Krylov--ICML Bivariate-Resultant \texttt{out\_len=2} Witnesses (12/12)}
-
-Table~\ref{tab:out2} lists all 12 verified 62-bit (\texttt{out\_len=2}) Krylov--ICML collision witnesses from \texttt{r02/witnesses/collisions\_krylov\_icml\_out2.json}~\cite{bundleddata}, solved via bivariate resultants on $(u_6, u_7)$ through 12-round symmetric $R_F = 4$ $(4, 8)$ ($\deg \le 576$).
+Thirty-four verified witnesses are archived publicly at~\cite{repo}, all independently verified by both Python and ISO~C99 implementations (Tables~\ref{tab:out2}--\ref{tab:gray-wit}, plus $12$ baseline witnesses: eight $R_F = 2$ subspace-trail collisions on $(2,6,9)$, $(2,7,9)$, $(2,7,8)$, $(2,8,8)$, two $(4,8,\ell=1)$ collisions, and two $(2,7,\ell=1)$ preimages with targets $[846616612]$ and $[114537673]$). Full 16-word colliding pairs $(x, y)$ for both flagship 10-round 279-bit collisions are printed in Appendix~\ref{app:witnesses}.
 
 \begin{table}[t]
 \centering
-\caption{All 12 verified Krylov--ICML bivariate-resultant \texttt{out\_len=2} witnesses (\texttt{r02/witnesses/collisions\_krylov\_icml\_out2.json}).}
+\caption{Twelve verified Krylov bivariate-resultant $\ell = 2$ witnesses through 12-round $(4, 8)$.}
 \label{tab:out2}
 \scriptsize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llccrrl@{}}
 \toprule
-MDS & Split $(r_{f0}, R_P, r_{f1})$ & Total Rds & $\ell$ & Trials & Time (s) & Digest \texttt{hx} \\
+MDS & Split $(r_{f0}, R_P, r_{f1})$ & Rds & $\ell$ & Trials & Time (s) & Digest $H_2(x)$ \\
 \midrule
 Cauchy & $(2, 6, 1)$ & 9 & 2 & 1 & 0.013 & \texttt{[1533385950, 472620696]} \\
 Cauchy & $(2, 7, 1)$ & 10 & 2 & 1 & 0.032 & \texttt{[1598351269, 1891458179]} \\
 Cauchy & $(2, 8, 1)$ & 11 & 2 & 1 & 0.058 & \texttt{[115856311, 2084228119]} \\
 Cauchy & $(2, 6, 2)$ & 10 & 2 & 3 & 0.439 & \texttt{[1697219380, 1022036657]} \\
 Cauchy & $(2, 7, 2)$ & 11 & 2 & 3 & 3.329 & \texttt{[813480575, 1135174153]} \\
-Cauchy & $(2, 8, 2)$ & \textbf{12} & 2 & 1 & 21.773 & \texttt{[1578659725, 792014315]} \\
+Cauchy & $(2, 8, 2)$ & 12 & 2 & 1 & 21.773 & \texttt{[1578659725, 792014315]} \\
 \midrule
 Plonky3 & $(2, 6, 1)$ & 9 & 2 & 1 & 0.029 & \texttt{[962236431, 1014423476]} \\
 Plonky3 & $(2, 7, 1)$ & 10 & 2 & 2 & 0.078 & \texttt{[345756443, 1992157201]} \\
 Plonky3 & $(2, 8, 1)$ & 11 & 2 & 1 & 0.170 & \texttt{[1327437165, 1456841863]} \\
 Plonky3 & $(2, 6, 2)$ & 10 & 2 & 1 & 0.291 & \texttt{[1374018452, 1941828487]} \\
 Plonky3 & $(2, 7, 2)$ & 11 & 2 & 1 & 1.830 & \texttt{[1355996528, 619388447]} \\
-Plonky3 & $(2, 8, 2)$ & \textbf{12} & 2 & 2 & 29.932 & \texttt{[546453282, 1587105619]} \\
+Plonky3 & $(2, 8, 2)$ & 12 & 2 & 2 & 29.932 & \texttt{[546453282, 1587105619]} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{End-to-End 3-Variate GB + Stickelberger \texttt{out\_len=3} Witnesses (6/6)}
-
-Table~\ref{tab:gb-out3} lists all 6 verified 93-bit (\texttt{out\_len=3}) collision witnesses produced end-to-end by \texttt{r03/solvers/krylov\_icml\_gb\_out3.py} (\texttt{r03/witnesses/collisions\_krylov\_icml\_gb\_out3.json}~\cite{bundleddata}), executing 3-variate \texttt{wgrevlex} Gr\"obner basis computation, Stickelberger transpose multiplication-matrix construction $M_{u_7}^T$, Krylov minimal polynomial extraction, and eigenvector recovery. Every witness achieves exact quotient dimension $2^3 \cdot 3^{R_P - 5} \in \{24, 72, 216\}$ and obeys the Theorem~\ref{thm:purecube} degree cap \texttt{max\_gb\_deg = max\_useful\_spoly\_deg = 12}.
-
 \begin{table}[t]
 \centering
-\caption{All 6 verified end-to-end 3-variate \texttt{wgrevlex} GB + Stickelberger + Krylov \texttt{out\_len=3} (93-bit) witnesses (\texttt{r03/witnesses/collisions\_krylov\_icml\_gb\_out3.json}).}
+\caption{Six verified 3-variate \texttt{wgrevlex} Gr\"obner-basis plus Stickelberger $\ell = 3$ (93-bit) witnesses (dense $M_{u_7}^T$ solver). All obey $\max_{\mathrm{GB}} = \max_{\mathrm{useful}} = 12$.}
 \label{tab:gb-out3}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}llcccrrrl@{}}
+\begin{tabular}{@{}llcccrrl@{}}
 \toprule
-MDS & Split & Rds & Weights & $\max_{\mathrm{GB}}$/$\max_{\mathrm{u}}$ & $\dim$ & Trials & Time (s) & Digest \texttt{hx} \\
+MDS & Split & Rds & Weights & $\dim$ & Trials & Time (s) & Digest $H_3(x)$ \\
 \midrule
-Cauchy & $(2,6,1)$ & 9 & $[1,3,3]$ & 12 / 12 & 24 & 2 & 0.149 & \texttt{[1363134608, 1491026702, 1362950169]} \\
-Plonky3 & $(2,6,1)$ & 9 & $[1,3,3]$ & 12 / 12 & 24 & 2 & 0.141 & \texttt{[141495025, 1254521840, 1124853051]} \\
-Cauchy & $(2,7,1)$ & 10 & $[1,1,3]$ & 12 / 12 & 72 & 1 & 0.588 & \texttt{[2034264342, 809601881, 1108631136]} \\
-Plonky3 & $(2,7,1)$ & 10 & $[1,1,3]$ & 12 / 12 & 72 & 2 & 0.989 & \texttt{[758042311, 135396594, 1969647012]} \\
-Cauchy & $(2,8,1)$ & 11 & $[1,1,1]$ & 12 / 12 & 216 & 1 & 5.412 & \texttt{[1244749603, 92826696, 285067147]} \\
-Plonky3 & $(2,8,1)$ & 11 & $[1,1,1]$ & 12 / 12 & 216 & 1 & 6.404 & \texttt{[1619632501, 490208356, 1173234601]} \\
+Cauchy & $(2,6,1)$ & 9 & $[1,3,3]$ & 24 & 2 & 0.149 & \texttt{[1363134608, 1491026702, 1362950169]} \\
+Plonky3 & $(2,6,1)$ & 9 & $[1,3,3]$ & 24 & 2 & 0.141 & \texttt{[141495025, 1254521840, 1124853051]} \\
+Cauchy & $(2,7,1)$ & 10 & $[1,1,3]$ & 72 & 1 & 0.588 & \texttt{[2034264342, 809601881, 1108631136]} \\
+Plonky3 & $(2,7,1)$ & 10 & $[1,1,3]$ & 72 & 2 & 0.989 & \texttt{[758042311, 135396594, 1969647012]} \\
+Cauchy & $(2,8,1)$ & 11 & $[1,1,1]$ & 216 & 1 & 5.412 & \texttt{[1244749603, 92826696, 285067147]} \\
+Plonky3 & $(2,8,1)$ & 11 & $[1,1,1]$ & 216 & 1 & 6.404 & \texttt{[1619632501, 490208356, 1173234601]} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\subsection{Practical Gray-Code 279-Bit and 248-Bit Collisions (4/4)}
-
-Table~\ref{tab:gray-wit} lists all 4 verified full-output Gray-code collision witnesses from \texttt{r02/witnesses/collisions\_rf2\_gray.json}~\cite{bundleddata}: two primary symmetric-$R_F$ 279-bit 10-round $(2, 8, \ell=9)$ collisions and two companion 248-bit 11-round $(2, 9, \ell=8)$ collisions across both MDS layers.
-
 \begin{table}[t]
 \centering
-\caption{All 4 verified practical Gray-code $(m=1, k_2=1)$ collision witnesses (\texttt{r02/witnesses/collisions\_rf2\_gray.json}). Reported C times are cumulative multi-slice single-core \texttt{nice -n 15} runs.}
+\caption{Four verified Gray-code $(m = 1, k_2 = 1)$ 279-bit and 248-bit collisions (cumulative single-core runtime on AMD Ryzen~5 3550H, GCC~11.4.0 \texttt{-O2}).}
 \label{tab:gray-wit}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}llccrrrrrr@{}}
+\begin{tabular}{@{}llccrrrrr@{}}
 \toprule
-Target & $(R_F, R_P, \ell)$ & MDS & Bits & $\alpha$ & Block & Mask & Sign & Tested & Time (s) / Rate \\
+Instance & $(R_F, R_P, \ell)$ & MDS & Bits & $\alpha$ & Block & Mask & Sign & Candidates / Time (s) \\
 \midrule
-\texttt{289\_cauchy} & $(2, 8, 9)$ (10r) & Cauchy & \textbf{279} & 2 & 23062 & 47705 & $+1$ & 1,511,445,394 & 225.227 / 6.711\,M/s \\
-\texttt{298\_cauchy} & $(2, 9, 8)$ (11r) & Cauchy & 248 & 2 & 17503 & 34322 & $-1$ & 1,147,141,091 & 62.326 / 18.405\,M/s \\
-\texttt{289\_plonky3} & $(2, 8, 9)$ (10r) & Plonky3 & \textbf{279} & 1 & 8637 & 28515 & $+1$ & 566,053,444 & 38.919 / 14.544\,M/s \\
-\texttt{298\_plonky3} & $(2, 9, 8)$ (11r) & Plonky3 & 248 & 1 & 25328 & 46400 & $-1$ & 1,659,951,489 & 143.056 / 11.604\,M/s \\
+Cauchy 279 & $(2, 8, 9)$ & Cauchy & 279 & 2 & 23062 & 47705 & $+1$ & 1,511,445,394 / 225.227 \\
+Cauchy 248 & $(2, 9, 8)$ & Cauchy & 248 & 2 & 17503 & 34322 & $-1$ & 1,147,141,091 / 62.326 \\
+Plonky3 279 & $(2, 8, 9)$ & Plonky3 & 279 & 1 & 8637 & 28515 & $+1$ & 566,053,444 / 38.919 \\
+Plonky3 248 & $(2, 9, 8)$ & Plonky3 & 248 & 1 & 25328 & 46400 & $-1$ & 1,659,951,489 / 143.056 \\
 \bottomrule
 \end{tabular}
-\par\medskip
-\raggedright\scriptsize
-\textbf{Verified digests (\texttt{hx = hy}):}\\
-\texttt{289\_cauchy:} \texttt{[873246937, 1424997204, 548479232, 30552218, 2026741249, 2011427448, 720497482, 1663061611, 1904385286]}\\
-\texttt{298\_cauchy:} \texttt{[1594056728, 1398952321, 1216143200, 161426139, 1185191765, 897860593, 1143201564, 656329627]}\\
-\texttt{289\_plonky3:} \texttt{[815182786, 240964399, 1383637779, 800737311, 698809529, 2079363854, 1812899961, 1646390383, 341842905]}\\
-\texttt{298\_plonky3:} \texttt{[923391989, 1425615637, 1103682312, 1647025269, 466352579, 161173424, 1286266644, 1895138758]}
 \end{table}
 
-\subsection{Complete 34-Witness Manifest Summary}
-
-Table~\ref{tab:all34} summarizes all 6 witness JSON files totaling 34 verified records, including the 12 \texttt{r01} baseline witnesses (8 subspace-trail $R_F = 2$ collisions, 2 \texttt{out\_len=1} ICML $(4, 8)$ collisions, and 2 \texttt{out\_len=1} Krylov $(2, 7)$ preimages).
-
-\begin{table}[t]
-\centering
-\caption{Complete manifest of all 34 cold-verified Poseidon-31 witnesses bundled across \texttt{r01/}, \texttt{r02/}, and \texttt{r03/}.}
-\label{tab:all34}
-\scriptsize
-\setlength{\tabcolsep}{4pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lp{3.4cm}p{4.3cm}rc@{}}
-\toprule
-Witness Suite File & Attack Type & Configurations (Cauchy \& Plonky3) & Count & Verified \\
-\midrule
-\texttt{r01/witnesses/collisions\_rf2.json} & Compression collision & $(2,6,\ell{=}9)$, $(2,7,\ell{=}9)$, $(2,7,\ell{=}8)$, $(2,8,\ell{=}8)$ & 8 & 8/8 \\
-\texttt{r01/witnesses/collisions\_rf4\_icml.json} & Compression collision & $(4,8,\ell{=}1)$ (ICML baseline) & 2 & 2/2 \\
-\texttt{r01/witnesses/preimage\_rf2\_krylov.json} & Compression preimage & $(2,7,\ell{=}1)$; targets \texttt{[846616612]}, \texttt{[114537673]} & 2 & 2/2 \\
-\texttt{r02/witnesses/collisions\_krylov\_icml\_out2.json} & Compression collision & $(2,6..8,1)$, $(4,6..8)$ at $\ell{=}2$ (Table~\ref{tab:out2}) & 12 & 12/12 \\
-\texttt{r02/witnesses/collisions\_rf2\_gray.json} & Compression collision & $(2,8,\ell{=}9)$, $(2,9,\ell{=}8)$ Gray (Table~\ref{tab:gray-wit}) & 4 & 4/4 \\
-\texttt{r03/witnesses/collisions\_krylov\_icml\_gb\_out3.json} & Compression collision & $(2,6..8,1)$ at $\ell{=}3$ GB+Stickelberger (Table~\ref{tab:gb-out3}) & 6 & 6/6 \\
-\midrule
-\textbf{Total} & \textbf{Dual-verified (Py + C99)} & \textbf{34 positive + 34 \texttt{x[0]+1} negative} & \textbf{34} & \textbf{34/34} \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\section{Literature Positioning, Security Margin, and Mitigations}
+\section{Related Work, Conclusion, and Security Margin}
 \label{sec:related}
 
-Table~\ref{tab:lit} positions our results against the Nov~2024 EF Survey~\cite{survey2024} and the 2025--2026 IACR ePrint cryptanalysis wave (live-audited through December~17, 2026 in \texttt{STEP0\_VERIFICATION.md}).
+Table~\ref{tab:lit} situates our attacks relative to the November 2024 survey~\cite{survey2024} and subsequent ePrint literature.
 
 \begin{table}[t]
 \centering
-\caption{Positioning against the Nov~2024 EF Baseline Survey and 2025--2026 IACR ePrint literature on Poseidon / Poseidon-31 (KoalaBear, $t = 16$).}
+\caption{Comparison against existing Poseidon / Poseidon-31 cryptanalysis (KoalaBear, $t = 16$).}
 \label{tab:lit}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}p{3.0cm}p{2.3cm}p{2.6cm}p{6.0cm}@{}}
+\begin{tabular}{@{}p{3.1cm}p{2.2cm}p{2.5cm}p{5.9cm}@{}}
 \toprule
-Work / Reference & Target Mode & MDS Assumption & Comparison vs.\ This Paper \\
+Reference & Mode & MDS Setting & Relationship to This Work \\
 \midrule
-EF Survey (Nov~2024)~\cite{survey2024} & Comp.\ / CICO & Fixed canonical & Zero concrete Poseidon-31 entries in Table~2; generic birthday $|\Fp|^{\ell/2}$. \\
-\texttt{2025/954}~\cite{eprint2025-954} & Sponge / CICO & Fixed canonical & Finite linear subspace trails ($\le t-1$ partial rds); no concrete 279-bit compression collision. \\
-\texttt{2025/1916}~\cite{eprint2025-1916}, \texttt{2025/2040}~\cite{eprint2025-2040} & CICO-1 / CICO-$k$ & Fixed canonical & Univariate Graeffe/NTT and weighted GB for CICO; do not bypass $E_c = t - 2\ell \le 0$. \\
-\texttt{2026/150}~\cite{eprint2026-150}, \texttt{2026/1254}~\cite{eprint2026-1254} & CICO-2 (cubic) & Fixed canonical & Small-scale resultant and degree-annihilation CICO-2; no $\ell=9$ feed-forward lift. \\
-\texttt{2026/967}~\cite{eprint2026-967}, \texttt{2026/1792}~\cite{eprint2026-1792} & CICO / Sponge & Fixed canonical & Linear/nonlinear trails up to $t-1$ or $2 E_c$; $E_c \le 0$ at $\ell \ge 8$. \\
-\texttt{2026/1692}~\cite{eprint2026-1692} & CICO-1 / CICO-2 & Fixed canonical & Smart subspace restriction on Poseidon; no compression $\ell \in \{8, 9\}$ collision or Gray bridge. \\
-\texttt{2026/1905}, \texttt{1969}, \texttt{3174}~\cite{eprint2026-1905,eprint2026-1969,eprint2026-3174} & CICO-$k$ ($k \ge 2$) & Fixed canonical & General bivariate / DRSolve / Dixon resultant solvers for CICO systems. \\
-\texttt{2026/1579}, \texttt{2026/1760}~\cite{eprint2026-1579,eprint2026-1760} & Full 28r col./CICO & \textbf{Adaptive (out-of-model)} & Require engineered round-constant-dependent MDS matrices; excluded by PPL~167. \\
+EF Survey~\cite{survey2024} & Comp.\ / CICO & Fixed canonical & No concrete Poseidon-31 entries; generic birthday $|\Fp|^{\ell/2}$. \\
+\cite{eprint2025-954,eprint2026-967,eprint2026-1792} & CICO / Sponge & Fixed canonical & Linear/nonlinear trails up to $t-1$ or $2 E_c$; no $\ell \ge 8$ compression collision. \\
+\cite{eprint2025-1916,eprint2025-2040,eprint2026-1692} & CICO-1 / CICO-$k$ & Fixed canonical & Univariate Graeffe, weighted GB, and subspace restriction; $E_c \le 0$ at $\ell \ge 8$. \\
+\cite{eprint2026-150,eprint2026-1254} & CICO-2 (cubic) & Fixed canonical & Small-scale resultant and degree annihilation; no $\ell = 9$ feed-forward lift. \\
+\cite{eprint2026-1905,eprint2026-1969,eprint2026-3174} & CICO-$k$ ($k \ge 2$) & Fixed canonical & General bivariate and Dixon resultant solvers. \\
+Vitto~\cite{eprint2026-1579} & CICO-2 / CICO-3 & RC-dependent MDS & Constructs an MDS matrix enabling full-round trail reachability (different model). \\
+Jo~\cite{eprint2026-1760} & Full 28r col. & Adaptive MDS & Engineered MDS matrix for full 28-round collision (different model). \\
 \midrule
-\textbf{This paper (Thm.~\ref{thm:krylov}, \ref{thm:purecube})} & \textbf{Comp.\ $\ell=9$} & \textbf{Fixed Cauchy / Plonky3} & Zero-aux Krylov--ICML ($N=8$), Koszul F5 cap; $(4,1)$ $2^{110.84}$, $(4,5)$ $2^{125.27}$, $(4,8)$ $2^{136.08}$. \\
-\textbf{This paper (Thm.~\ref{thm:gray})} & \textbf{Comp.\ $\ell=8,9$} & \textbf{Fixed Cauchy / Plonky3} & Practical $2/p$ 4-mul cubic-bijection Gray search; concrete 279-bit $(2,8,9)$ and 248-bit $(2,9,8)$. \\
+Thms.~\ref{thm:krylov}, \ref{thm:purecube} & Comp.\ $\ell = 9$ & Fixed Cauchy/Plonky3 & Zero-aux Krylov elimination ($N=8$); $(4,1)$ $2^{110.84}$, $(4,5)$ $2^{125.27}$, $(4,8)$ $2^{136.08}$. \\
+Thm.~\ref{thm:gray} & Comp.\ $\ell = 8, 9$ & Fixed Cauchy/Plonky3 & Practical $2/p$ 4-mul Gray test; 10r 279-bit and 11r 248-bit collisions. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent\textbf{Security Margin and Countermeasures:} Canonical full-round Poseidon-31 operates at $(R_F = 8, R_P = 20)$, well beyond both our concrete $R_F = 2$ Gray-code collisions ($R_P \le 9$) and the sharp $R_F = 4$ Krylov--ICML frontier ($(4, 8)$, 12 rounds). In particular, Theorem~\ref{thm:krylov} absorbs at most $R_P = 8$ partial rounds into 8 linear degrees of freedom because $t - \ell_{\mathrm{in}} = 8$ at $\ell_{\mathrm{in}} = 8$; moving to $R_P = 9$ already forces compatibility equations that push symmetric $(4, 9)$ above birthday ($2^{173.40} > 2^{139.45}$). Furthermore, each additional final full round raises $d_z$ by a factor of $3$ (or $4$ for a pair of full rounds: $d_z = 2 \to 8 \to 32$), multiplying $d_{\mathrm{sol}}^w$ accordingly. Thus retaining $R_F \ge 8$ and $R_P \ge 20$ over fixed verified MDS matrices preserves a substantial algebraic margin against both attacks.
+\paragraph{Conclusion and security margin.}
+By pairing input-side feed-forward cancellation with Krylov elimination and active-bridge Gray-code search, we bypass the $E_c = t - 2\ell \le 0$ barrier on fixed canonical MDS Poseidon-31 in compression mode, finding concrete 10-round 279-bit collisions at $R_F = 2$ and reaching the sharp $R_F = 4$ frontier at 12 rounds $(4, 8)$. Canonical full-round Poseidon-31 $(R_F = 8, R_P = 20)$ remains unbroken with a large margin: $R_P = 9$ already introduces compatibility constraints pushing $(4, 9)$ to $2^{173.40} > 2^{139.45}$, and each additional final full round raises the reduced top-form degree sharply as $d_z(r_{f1}) = 3^{r_{f1}} - 1$ ($d_z = 2, 8, 26, 80$ for $r_{f1} = 1, 2, 3, 4$). Retaining $R_F \ge 8$ and $R_P \ge 20$ over verified fixed MDS matrices provides strong resistance against both attack families.
 
 \appendix
-\section{Standalone Cold-Reproducible Verification Artifact}
-\label{app:repro}
 
-Every theorem probe, benchmark, schema invariant, LaTeX hygiene check, and all 34 concrete witnesses can be cold-verified offline under a sanitized environment (\texttt{env -i}) with single-core $\le 512\,\mathrm{MiB}$ and $\le 85\,\mathrm{s}$ per-invocation guards (\texttt{./tools/run\_guarded.sh}):
+\section{Flagship Concrete Witnesses and Verification Code}
+\label{app:witnesses}
 
-\begin{quote}\footnotesize\ttfamily
-\# Optional portable C99 builds (standard libc only, zero external dependencies):\\
-cc -O2 -std=c99 -Wall -Wextra r03/release/indep\_verify\_c99.c \textbackslash\\
-\hspace*{2em}-o r03/release/indep\_verify\_c99\\
-cc -O2 -std=c99 -Wall -Wextra r03/solvers/gray\_bench\_compare.c \textbackslash\\
-\hspace*{2em}-o r03/solvers/gray\_bench\_compare\\[4pt]
-\# One-command cold cleanroom replay (writes r03/lead\_audit/cleanroom\_replay\_r03.json):\\
-env -i PATH="{\textdollar}PATH" PYTHONNOUSERSITE=1 python3 r03/release/verify\_all.py
-\end{quote}
+All $34$ witnesses, regularity probes, benchmarks, and standalone Python and ISO~C99 verification scripts are available at \url{https://github.com/kingsgold/poseidon31-compression-cryptanalysis}, with reproduction instructions in the repository README. Below we print both flagship 10-round 279-bit Gray-code collisions ($R_F = 2, R_P = 8, \ell = 9$, using the raw unshrunk MSB-first Grain LFSR defined in Section~\ref{sec:spec}).
 
-The cleanroom driver \texttt{r03/release/verify\_all.py} executes 9 guarded serial checks:
-\begin{enumerate}
-\item \texttt{py\_self\_test}: runs \texttt{verifier/verify\_poseidon31.py --self-test} (Grain LFSR, MDS Algorithms~1--3, inverse permutation, and official vectors);
-\item \texttt{py\_witnesses\_34}: verifies all 6 witness JSONs ($8 + 2 + 2 + 12 + 4 + 6 = 34$ records);
-\item \texttt{c99\_indep\_34\_pos\_neg}: executes the zero-shared-code ISO~C99 verifier \texttt{r03/release/indep\_verify\_c99.c} (independent KoalaBear modular arithmetic, Cauchy/Plonky3 MDS with $2 \times 2$ minor checks, Grain LFSR, and compression mode) against \texttt{official\_plonky3\_vec.txt} and \texttt{all\_witnesses\_34.txt} (exported via \texttt{export\_manifest.py}), confirming $34/34$ positive passes and $34/34$ \texttt{x[0]+1} negative rejections;
-\item \texttt{cold\_f5\_koszul\_probe}: replays \texttt{r03/solvers/f5\_koszul\_probe.py} (Table~\ref{tab:koszul});
-\item \texttt{cold\_dz8\_and\_rp9\_probe}: replays \texttt{r03/solvers/dz8\_and\_rp9\_probe.py} ($d_z = 8$ projective vanishing and Proposition~\ref{prop:rp9});
-\item \texttt{cold\_gray\_provenance}: replays \texttt{r03/solvers/record\_gray\_provenance.py --verify-only} (live \texttt{hits\_match=true} check against pinned Table~\ref{tab:gray-bench} JSON without overwriting it);
-\item \texttt{cold\_krylov\_icml\_core}: replays \texttt{r02/solvers/krylov\_icml\_core.py} (Theorem~\ref{thm:krylov} 12-configuration and 20-subset outer-diversity checks);
-\item \texttt{release\_schemas\_and\_files}: verifies JSON \texttt{all\_passed} flags, release file presence, LaTeX syntax hygiene (zero backticks, zero Unicode dashes, balanced environments and braces, zero unescaped underscores outside math mode, 9-column Table~\ref{tab:f4-fglm}), and exact cross-file parity on pinned Gray speedups (\texttt{10.845}, \texttt{9.822}) and $R_P = 9$ values (\texttt{73.94}, \texttt{121.70}, \texttt{173.40});
-\item \texttt{hygiene\_2mib}: enforces zero stray temporary files and confirms every file outside \texttt{.venv}/\texttt{.git} is $\le 2\,\mathrm{MiB}$.
-\end{enumerate}
+\paragraph{1. Cauchy MDS 10-round 279-bit collision ($\alpha = 2$, $\mu_0 = 1510173588$, $\nu_0 = 1526834909$, $c_0 = 547230254$, $T_+ = 1806140449$, $T_- = 883177064$).}
+\begin{itemize}
+\item $x$: 517010250, 1614158409, 1082921223, 202923235, 558109479, 455513155,\\
+  1966764964, 1710047309, 1190109299, 1069908372, 945551396, 360370741,\\
+  811835656, 179638027, 1989409920, 1222227729.
+\item $y$: 517010250, 1614158409, 1082921223, 202923235, 558109479, 455513155,\\
+  1966764964, 1710047309, 1190109299, 1180805334, 1898772629, 786629356,\\
+  1630792912, 420571203, 181095153, 221837833.
+\item $H_9(x) = H_9(y)$: 873246937, 1424997204, 548479232, 30552218, 2026741249,\\
+  2011427448, 720497482, 1663061611, 1904385286.
+\end{itemize}
+
+\paragraph{2. Plonky3 circulant MDS 10-round 279-bit collision ($\alpha = 1$, $\mu_0 = 1939705697$, $\nu_0 = 1584023163$, $c_0 = 42279168$, $T_+ = 1466228923$, $T_- = 428889030$).}
+\begin{itemize}
+\item $x$: 1439344598, 151890456, 2095053254, 1053366200, 296301749, 1664391951,\\
+  645295779, 1789468887, 1458191737, 109501557, 1375526365, 990332798,\\
+  731419334, 1831527028, 1279644773, 641454261.
+\item $y$: 1439344598, 151890456, 2095053254, 1053366200, 296301749, 1664391951,\\
+  645295779, 1789468887, 1458191737, 1907190266, 1040359672, 982854188,\\
+  649142383, 1888297045, 1411151143, 515604478.
+\item $H_9(x) = H_9(y)$: 815182786, 240964399, 1383637779, 800737311, 698809529,\\
+  2079363854, 1812899961, 1646390383, 341842905.
+\end{itemize}
 
 \begin{thebibliography}{99}
 
@@ -688,15 +488,10 @@ L.~Grassi, C.~Rechberger, M.~Schofnegger, and D.~Khovratovich,
 \emph{Survey of Attacks on Poseidon and Poseidon2},
 Poseidon Initiative / Ethereum Foundation, Nov.~22, 2024.
 
-\bibitem{ppl167}
-Prize Problem Ledger,
-\emph{PPL~167: Poseidon-31 Reduced-Round Attack},
-\url{https://prizeproblems.org/problems/167/}, verified open Dec.~17, 2026.
-
 \bibitem{poseidoninit}
 Poseidon Initiative / Ethereum Foundation,
 \emph{Attack Reward Program 2026},
-\url{https://www.poseidon-initiative.info/}, verified open Dec.~17, 2026.
+\url{https://www.poseidon-initiative.info/}.
 
 \bibitem{poseidontools}
 D.~Khovratovich,
@@ -705,21 +500,26 @@ D.~Khovratovich,
 
 \bibitem{plonky3}
 Polygon Zero / Plonky3 Contributors,
-\emph{Plonky3 KoalaBear MDS and Poseidon Reference Vectors},
-used in \texttt{r03/release/official\_plonky3\_vec.txt}.
+\emph{Plonky3 KoalaBear MDS and Poseidon Reference Implementation},
+\url{https://github.com/Plonky3/Plonky3}.
+
+\bibitem{repo}
+A.~Lee,
+\emph{Poseidon-31 Compression-Mode Cryptanalysis Witnesses and Verification Code},
+\url{https://github.com/kingsgold/poseidon31-compression-cryptanalysis}, 2026.
+
+\bibitem{buchberger1965}
+B.~Buchberger,
+\emph{Ein Algorithmus zum Auffinden der Basiselemente des Restklassenringes nach einem nulldimensionalen Polynomideal},
+PhD thesis, University of Innsbruck, 1965.
 
 \bibitem{fglm1993}
-J.-C.~Faugere, P.~Gianni, D.~Lazard, and T.~Mora,
+J.-C.~Faug\`ere, P.~Gianni, D.~Lazard, and T.~Mora,
 \emph{Efficient Computation of Zero-Dimensional Gr\"obner Bases by Change of Ordering},
 Journal of Symbolic Computation, 16(4):329--344, 1993.
 
-\bibitem{faugere1999}
-J.-C.~Faugere,
-\emph{A New Efficient Algorithm for Computing Gr\"obner Bases (F4)},
-Journal of Pure and Applied Algebra, 139(1--3):61--88, 1999.
-
 \bibitem{faugere2002}
-J.-C.~Faugere,
+J.-C.~Faug\`ere,
 \emph{A New Efficient Algorithm for Computing Gr\"obner Bases without Reduction to Zero (F5)},
 Proc.\ ISSAC 2002, pp.~75--83, ACM, 2002.
 
@@ -731,7 +531,7 @@ IEEE Transactions on Information Theory, 32(1):54--62, 1986.
 \bibitem{eprint2025-954}
 L.~Grassi, K.~Koschatko, and C.~Rechberger,
 \emph{Poseidon and Neptune: Gr\"obner Basis Cryptanalysis Exploiting Subspace Trails},
-IACR Cryptology ePrint Archive 2025/954, 2025.
+IACR Trans.\ Symmetric Cryptol.\ 2025(2):34--86, 2025 (ePrint 2025/954).
 
 \bibitem{eprint2025-1916}
 Z.~Zhao, A.~Sanso, G.~Vitto, and J.~Ding,
@@ -739,11 +539,13 @@ Z.~Zhao, A.~Sanso, G.~Vitto, and J.~Ding,
 IACR Cryptology ePrint Archive 2025/1916, 2025.
 
 \bibitem{eprint2025-2040}
-\emph{CheapLunch: Weighted Gr\"obner Basis Modeling for CICO-$k$},
+A.~Bak, A.~Bariant, A.~Boeuf, P.~Briaud, M.~\O ygarden, and A.~Phanse,
+\emph{The CheapLunch attack: Extending Efficient Gr\"obner Basis Computation on AO Primitives to CICO-$k$},
 IACR Cryptology ePrint Archive 2025/2040, 2025.
 
 \bibitem{eprint2026-150}
-\emph{Claiming Bounties on Small Scale Poseidon and Poseidon2 Instances Using Resultant-Based Algebraic Attacks},
+A.~Bak, A.~Bariant, A.~Boeuf, M.~Hostettler, and G.~Jazeron,
+\emph{Claiming bounties on small scale Poseidon and Poseidon2 instances using resultant-based algebraic attacks},
 IACR Cryptology ePrint Archive 2026/150, 2026.
 
 \bibitem{eprint2026-967}
@@ -752,11 +554,13 @@ E.~Li and G.~Wang,
 IACR Cryptology ePrint Archive 2026/967, 2026.
 
 \bibitem{eprint2026-1254}
+A.~Sanso and G.~Vitto,
 \emph{Top Gun: Degree Annihilation Attacks on Poseidon},
 IACR Cryptology ePrint Archive 2026/1254, 2026.
 
 \bibitem{eprint2026-1579}
-\emph{Slipway} (adaptive-MDS full-round KoalaBear analysis; out of model under fixed-MDS PPL~167),
+G.~Vitto,
+\emph{Slipway: Accessing Finite Subspace Trails in Poseidon},
 IACR Cryptology ePrint Archive 2026/1579, 2026.
 
 \bibitem{eprint2026-1692}
@@ -765,12 +569,13 @@ A.~S.~Bhati, S.~Tariq, and T.~Ashur,
 IACR Cryptology ePrint Archive 2026/1692, 2026.
 
 \bibitem{eprint2026-1760}
-\emph{Midpoint Reset} (adaptive-MDS full-round KoalaBear analysis; out of model under fixed-MDS PPL~167),
+S.~Jo,
+\emph{Midpoint Reset: A Full-Round Poseidon Collision from an Adaptively Chosen MDS Matrix},
 IACR Cryptology ePrint Archive 2026/1760, 2026.
 
 \bibitem{eprint2026-1792}
 E.~Li, F.~Liu, and G.~Wang,
-\emph{Beyond Linear Subspace Trails: Nonlinear Subspaces},
+\emph{Beyond Linear Subspace Trails: Nonlinear Subspaces for Gr\"obner Basis Attacks on Poseidon/Poseidon2 and Neptune},
 IACR Cryptology ePrint Archive 2026/1792, 2026.
 
 \bibitem{eprint2026-1905}
@@ -779,17 +584,14 @@ A.~Bak and M.~Hostettler,
 IACR Cryptology ePrint Archive 2026/1905, 2026.
 
 \bibitem{eprint2026-1969}
-\emph{DRSolve},
+H.~Suo and J.~Cui,
+\emph{Efficient Polynomial System Solving via Dixon Resultants: Applications to AO Primitives},
 IACR Cryptology ePrint Archive 2026/1969, 2026.
 
 \bibitem{eprint2026-3174}
 H.~Suo, S.~Chen, G.~Liu, and M.~Wang,
 \emph{Improved Dixon Resultants: Applications to Poseidon},
 IACR Cryptology ePrint Archive 2026/3174, 2026.
-
-\bibitem{bundleddata}
-PPL-167 \texttt{r03} Release Dataset,
-\emph{Empirical Probes, Benchmarks, and 34 Verified Witnesses} (\texttt{r01/witnesses/*.json}, \texttt{r02/witnesses/*.json}, \texttt{r02/results/*.json}, \texttt{r03/witnesses/*.json}, \texttt{r03/results/*.json}), Dec.~2026.
 
 \end{thebibliography}
 

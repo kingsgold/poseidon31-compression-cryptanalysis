@@ -141,33 +141,210 @@ def main() -> int:
         return dt
 
     def _check_latex_hygiene(tex_text: str) -> None:
-        assert "`" not in tex_text, "eprint_paper_r03.tex contains raw backtick"
-        assert "\u2013" not in tex_text and "\u2014" not in tex_text, "eprint_paper_r03.tex contains Unicode dash"
-        stack: list[str] = []
-        for tok in re.finditer(r"\\(begin|end)\{([^}]+)\}", tex_text):
-            if tok.group(1) == "begin":
-                stack.append(tok.group(2))
-            else:
-                assert stack and stack.pop() == tok.group(2), f"LaTeX env mismatch: {tok.group(0)}"
-        assert not stack, f"Unclosed LaTeX environments: {stack}"
-        math_stripped = re.sub(r"\\\[.*?\\\]", " MATH ", tex_text, flags=re.S)
-        math_stripped = re.sub(r"\$.*?\$", " MATH ", math_stripped, flags=re.S)
-        assert "_" not in math_stripped.replace(r"\_", ""), "Unescaped underscore outside math mode in .tex"
+        raw_bytes = tex_text.encode("utf-8")
+        assert all(b < 128 for b in raw_bytes), "eprint_paper_r03.tex must be pure ASCII"
+        assert not re.search(r"`[A-Za-z0-9_./*\\-]{2,}`", tex_text), "Markdown code backticks in .tex"
+        assert not re.search(r"\b(TODO|FIXME|XXX|TBD)\b", tex_text), "Unresolved placeholder in .tex"
+
+        # Strip comments and mask verbatim blocks
+        masked_lines: list[str] = []
+        in_verb = False
+        for line in tex_text.splitlines():
+            if in_verb:
+                if r"\end{verbatim}" in line:
+                    in_verb = False
+                masked_lines.append("")
+                continue
+            if r"\begin{verbatim}" in line:
+                in_verb = True
+                masked_lines.append("")
+                continue
+            out_chars: list[str] = []
+            i = 0
+            while i < len(line):
+                if line[i] == "\\" and i + 1 < len(line):
+                    out_chars.append(line[i : i + 2])
+                    i += 2
+                    continue
+                if line[i] == "%":
+                    break
+                out_chars.append(line[i])
+                i += 1
+            masked_lines.append("".join(out_chars))
+        clean = "\n".join(masked_lines)
+
+        def _extract_braced(s: str, start: int) -> tuple[str, int] | None:
+            if start >= len(s) or s[start] != "{":
+                return None
+            depth = 0
+            j = start
+            while j < len(s):
+                if s[j] == "\\" and j + 1 < len(s):
+                    j += 2
+                    continue
+                if s[j] == "{":
+                    depth += 1
+                elif s[j] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        return s[start + 1 : j], j + 1
+                j += 1
+            return None
+
+        def _count_cols(spec: str) -> int:
+            s = spec
+            while "@{" in s:
+                idx = s.index("@{")
+                res = _extract_braced(s, idx + 1)
+                if res is None:
+                    break
+                s = s[:idx] + s[res[1] :]
+            s = re.sub(r"\*\{(\d+)\}\{([^}]*)\}", lambda m: int(m.group(1)) * m.group(2), s)
+            s = re.sub(r"([pmb])\{[^}]*\}", r"\1", s)
+            return sum(1 for ch in s if ch in ("l", "c", "r", "p", "m", "b", "X"))
+
+        # Brace balance (respecting escaped \{ and \})
         bal = 0
-        for ch in tex_text.replace(r"\{", "").replace(r"\}", ""):
-            if ch == "{":
-                bal += 1
-            elif ch == "}":
-                bal -= 1
-            assert bal >= 0, "Negative brace balance in .tex"
+        for line in masked_lines:
+            i = 0
+            while i < len(line):
+                if line[i] == "\\" and i + 1 < len(line):
+                    i += 2
+                    continue
+                if line[i] == "{":
+                    bal += 1
+                elif line[i] == "}":
+                    bal -= 1
+                    assert bal >= 0, "Negative brace balance in .tex"
+                i += 1
         assert bal == 0, f"Unbalanced braces in .tex: {bal}"
-        m = re.search(r"\\begin\{tabular\}\{([^}]+)\}(.*?)\\end\{tabular\}", tex_text, flags=re.S)
-        assert m is not None and m.group(1) == "lrrrrrrrr", f"Unexpected tabular colspec: {m.group(1) if m else None}"
-        ncols = len(m.group(1))
-        for row in m.group(2).splitlines():
-            s = row.strip()
-            if s and not s.startswith("\\") and "&" in s:
-                assert s.count("&") == ncols - 1, f"Bad column count in tabular row: {s}"
+
+        math_envs = {
+            "equation", "equation*", "align", "align*", "gather", "gather*",
+            "multline", "multline*", "pmatrix", "bmatrix", "vmatrix", "cases", "array",
+        }
+        exempt_re = re.compile(r"\\(?:label|ref|eqref|cite|bibitem|url|href)\{[^}]*\}")
+        env_stack: list[str] = []
+        in_inline = False
+        in_bracket = False
+        in_paren = False
+        for lineno, line in enumerate(masked_lines, 1):
+            is_cmd_def = line.lstrip().startswith((r"\newcommand{", r"\DeclareRobustCommand{"))
+            scan = exempt_re.sub(" ", line)
+            i = 0
+            while i < len(scan):
+                if scan.startswith(r"\begin{", i):
+                    rb = _extract_braced(scan, i + 6)
+                    if rb is not None:
+                        env_stack.append(rb[0])
+                        i = rb[1]
+                        continue
+                if scan.startswith(r"\end{", i):
+                    re_e = _extract_braced(scan, i + 4)
+                    if re_e is not None:
+                        assert env_stack and env_stack.pop() == re_e[0], f"Line {lineno}: env mismatch {re_e[0]}"
+                        i = re_e[1]
+                        continue
+                ch = scan[i]
+                if ch == "\\" and i + 1 < len(scan):
+                    nxt = scan[i + 1]
+                    if nxt == "[":
+                        assert not in_bracket, f"Line {lineno}: nested '\\['"
+                        in_bracket = True
+                    elif nxt == "]":
+                        assert in_bracket, f"Line {lineno}: unmatched '\\]'"
+                        in_bracket = False
+                    elif nxt == "(":
+                        assert not in_paren, f"Line {lineno}: nested '\\('"
+                        in_paren = True
+                    elif nxt == ")":
+                        assert in_paren, f"Line {lineno}: unmatched '\\)'"
+                        in_paren = False
+                    i += 2
+                    continue
+                if ch == "$":
+                    assert not (i + 1 < len(scan) and scan[i + 1] == "$"), f"Line {lineno}: avoid raw '$$'"
+                    in_inline = not in_inline
+                elif ch in ("_", "^") and not is_cmd_def:
+                    in_math = in_inline or in_bracket or in_paren or any(e in math_envs for e in env_stack)
+                    assert in_math, f"Line {lineno}: unescaped '{ch}' outside math mode"
+                i += 1
+        assert not env_stack, f"Unclosed environments: {env_stack}"
+        assert not in_inline and not in_bracket and not in_paren, "Unclosed math delimiter"
+
+        # Check all tabular blocks for exact column counts
+        scan_clean = exempt_re.sub(" ", clean)
+        pos = 0
+        tab_count = 0
+        while True:
+            idx_b = scan_clean.find(r"\begin{tabular}", pos)
+            if idx_b < 0:
+                break
+            res_spec = _extract_braced(scan_clean, idx_b + len(r"\begin{tabular}"))
+            assert res_spec is not None, "tabular missing colspec"
+            ncols = _count_cols(res_spec[0])
+            idx_e = scan_clean.find(r"\end{tabular}", res_spec[1])
+            assert idx_e > res_spec[1], "unclosed tabular"
+            body = scan_clean[res_spec[1] : idx_e]
+            pos = idx_e + len(r"\end{tabular}")
+            tab_count += 1
+            row_chars: list[str] = []
+            amps = 0
+            nested = 0
+            k = 0
+            rows: list[tuple[str, int]] = []
+            while k < len(body):
+                if body.startswith(r"\begin{", k):
+                    rb = _extract_braced(body, k + 6)
+                    if rb is not None:
+                        nested += 1
+                        row_chars.append(body[k : rb[1]])
+                        k = rb[1]
+                        continue
+                if body.startswith(r"\end{", k):
+                    re_e = _extract_braced(body, k + 4)
+                    if re_e is not None:
+                        nested = max(0, nested - 1)
+                        row_chars.append(body[k : re_e[1]])
+                        k = re_e[1]
+                        continue
+                if body[k] == "\\" and k + 1 < len(body):
+                    if body[k + 1] == "\\" and nested == 0:
+                        rows.append(("".join(row_chars), amps))
+                        row_chars = []
+                        amps = 0
+                        k += 2
+                        if k < len(body) and body[k] == "[":
+                            eb = body.find("]", k)
+                            if eb != -1:
+                                k = eb + 1
+                        continue
+                    row_chars.append(body[k : k + 2])
+                    k += 2
+                    continue
+                if body[k] == "&" and nested == 0:
+                    amps += 1
+                row_chars.append(body[k])
+                k += 1
+            for r_txt, r_amps in rows:
+                stripped = re.sub(r"\\(?:toprule|midrule|bottomrule|hline)|\\cline\{[^}]*\}", "", r_txt).strip()
+                if stripped:
+                    assert r_amps == ncols - 1, f"Tabular #{tab_count} row has {r_amps + 1} cols, expected {ncols}: {stripped[:60]}"
+        assert tab_count >= 1, "No tabular blocks found"
+
+        # Labels, refs, bibitems, cites
+        labels = re.findall(r"\\label\{([^}]+)\}", clean)
+        assert len(labels) == len(set(labels)), "Duplicate \\label"
+        refs = re.findall(r"\\(?:eq)?ref\{([^}]+)\}", clean)
+        assert set(refs) <= set(labels), f"Undefined refs: {sorted(set(refs) - set(labels))}"
+        bibs = re.findall(r"\\bibitem\{([^}]+)\}", clean)
+        assert len(bibs) == len(set(bibs)), "Duplicate \\bibitem"
+        cites: set[str] = set()
+        for m in re.finditer(r"\\cite(?:\[[^\]]*\])?\{([^}]+)\}", clean):
+            for key in m.group(1).split(","):
+                cites.add(key.strip())
+        assert cites <= set(bibs), f"Undefined cites: {sorted(cites - set(bibs))}"
+        assert set(bibs) <= cites, f"Uncited bibitems: {sorted(set(bibs) - cites)}"
 
     def step_schemas_and_release() -> None:
         loaded: dict[str, dict[str, Any]] = {}
